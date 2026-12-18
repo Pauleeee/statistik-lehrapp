@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statistik – Simulationen</title>
+<link rel="stylesheet" href="katex/katex.min.css">
+<link rel="stylesheet" href="css/app.css?v=20261219o">
+</head>
+<body>
+
+<nav class="navbar">
+  <span class="brand">Statistik</span>
+  <a class="tab" href="#snv">Standardnormalverteilung</a>
+  <a class="tab" href="#ki">Konfidenzintervall</a>
+  <a class="tab" href="#gauss">Gaußtest</a>
+</nav>
+
+<!-- ================= STANDARDNORMALVERTEILUNG ================= -->
+<section class="pane" id="snv">
+  <aside class="side">
+    <span class="sb-label">Grundverteilung</span>
+    <select id="sDist"></select>
+    <div id="sParams" style="margin-top:12px"></div>
+    <hr class="sb-divider">
+    <span class="sb-label">Darstellung</span>
+    <label class="switch"><input type="checkbox" id="sAnim" checked autocomplete="off">Stichprobe fliegen lassen</label>
+    <label class="slab" style="margin-top:8px">Bins<br><input type="number" id="sBins" value="40" min="5" max="200" step="5" style="width:86px" autocomplete="off"></label>
+    <hr class="sb-divider">
+    <span class="sb-label">Experimente vergleichen</span>
+    <button class="btn" id="sSave" title="erscheint unten als farbige Linie, z. B. n = 4 / 10 / 20">Aktuelles speichern</button>
+    <div class="explist" id="sExpList"></div>
+  </aside>
+  <div class="main">
+    <div class="plotgrid">
+      <div class="plotcard"><div class="ph" id="sH1"></div><canvas id="sP1"></canvas></div>
+      <div class="plotcard ctrl">
+        <label class="slab">Stichprobengröße <span data-tex="n"></span> = <b id="sNv"></b><input type="range" id="sN" min="1" max="50" step="1" value="5" autocomplete="off"></label>
+        <div class="draw">
+          <button class="btn" id="s1">1×</button><button class="btn" id="s10">10×</button><button class="btn" id="s500">500×</button>
+          <button class="btn primary" id="sPlay">▶ Abspielen</button><button class="btn danger" id="sReset">↺ Reset</button>
+        </div>
+      </div>
+      <div class="plotcard step2"><div class="ph two" id="sH2"></div><canvas id="sP2"></canvas>
+        <div class="axrow">
+          <span>x-Achse</span>
+          <span class="seg" id="sAx"><button data-v="base" title="gleiche Achse wie die Grundverteilung oben">wie oben</button><button data-v="zoom" title="passt sich an σ/√n an">herangezoomt</button><button data-v="own" title="Grenzen selbst festlegen">eigene</button></span>
+          <span class="axlim"><label>von <input type="number" id="sAxA" step="any" autocomplete="off"></label>
+          <label>bis <input type="number" id="sAxB" step="any" autocomplete="off"></label></span>
+        </div>
+      </div>
+      <div class="plotcard step3"><div class="ph two" id="sH3"></div><canvas id="sP3"></canvas>
+        <div class="axrow" id="sEstRow">
+          <span>Im Nenner</span>
+          <span class="seg" id="sEst"><button data-v="sigma" class="sel" title="wahre Standardabweichung der Grundverteilung"><span data-tex="\sigma"></span> bekannt</button><button data-v="s" title="s aus jeder Stichprobe neu berechnet"><span data-tex="s"></span> geschätzt</button></span>
+        </div>
+      </div>
+    </div>
+    <div class="info-wrap" id="sInfo"></div>
+  </div>
+</section>
+
+<!-- ================= KONFIDENZINTERVALL ================= -->
+<section class="pane" id="ki">
+  <aside class="side">
+    <span class="sb-label">Grundverteilung</span>
+    <select id="kDist"></select>
+    <div id="kParams" style="margin-top:12px"></div>
+    <hr class="sb-divider">
+    <span class="sb-label">Stichprobe</span>
+    <label class="slab">n = <b id="kNv"></b> Beobachtungen je Stichprobe<input type="range" id="kN" min="2" max="100" step="1" value="10" autocomplete="off"></label>
+    <span class="sb-label" style="margin-top:14px">Konfidenzniveau</span>
+    <label class="slab" style="margin-bottom:0"><span data-tex="1-\alpha"></span> = <b id="kLv"></b><input type="range" id="kLvl" min="0" step="1" autocomplete="off"></label>
+    <div class="rast" id="kRast"></div>
+    <hr class="sb-divider">
+    <span class="sb-label">Intervall</span>
+    <div class="tt" id="kMeth">
+      <button data-v="sigma" class="sel"><span class="m1">σ bekannt</span><span class="m2" data-gross data-tex="\bar{x}\pm z_{1-\alpha/2}\cdot\frac{\sigma}{\sqrt{n}}"></span></button>
+      <button data-v="st"><span class="m1">σ durch s geschätzt</span><span class="m2" data-gross data-tex="\bar{x}\pm t_{n-1;\,1-\alpha/2}\cdot\frac{s}{\sqrt{n}}"></span></button>
+    </div>
+    <hr class="sb-divider">
+    <span class="sb-label">Darstellung</span>
+    <label class="switch"><input type="checkbox" id="kHide" autocomplete="off">μ verstecken</label>
+    <label class="switch"><input type="checkbox" id="kSort" autocomplete="off">nach Breite sortieren</label>
+  </aside>
+  <div class="main">
+    <div class="param-panel">
+      <div class="btnrow">
+        <span class="grp">Stichproben ziehen:</span>
+        <button class="btn" id="k1">1×</button><button class="btn" id="k20">20×</button><button class="btn" id="k100">100×</button>
+        <button class="btn primary" id="kPlay">▶ Abspielen</button>
+        <span class="sep"></span><button class="btn danger" id="kReset">↺ Reset</button>
+      </div>
+    </div>
+    <div class="plotcard"><div class="ph" id="kH1"></div><canvas id="kP1"></canvas></div>
+    <div class="plotcard step2"><div class="ph" id="kH2"></div><canvas id="kP2"></canvas><div class="qtab" id="kTab" hidden></div></div>
+    <div class="plotcard step2"><div class="ph" id="kH3"></div><canvas id="kP3"></canvas><div class="qtab" id="kRech" hidden></div>
+      <div class="axrow">
+        <span>x-Achse von ① und ③</span>
+        <button class="btn" id="kAxIn" title="Achse halb so breit">enger</button><button class="btn" id="kAxOut" title="Achse doppelt so breit">weiter</button>
+        <span class="axlim"><label>von <input type="number" id="kAxA" step="any" autocomplete="off"></label>
+        <label>bis <input type="number" id="kAxB" step="any" autocomplete="off"></label></span>
+        <button class="btn" id="kAxStd">Standard</button>
+      </div>
+    </div>
+    <div class="info-wrap" id="kInfo"></div>
+    <div class="idea" id="kIdea"></div>
+  </div>
+</section>
+
+<!-- ================= GAUSSTEST ================= -->
+<section class="pane" id="gauss">
+  <aside class="side">
+    <span class="sb-label">Testart</span>
+    <div class="tt" id="gType">
+      <button data-v="left" class="sel"><span class="m1">Linksseitig</span><span class="m2"><span data-tex="H_0\colon\mu\ge\mu_0\quad H_A\colon\mu&lt;\mu_0"></span></span></button>
+      <button data-v="right"><span class="m1">Rechtsseitig</span><span class="m2"><span data-tex="H_0\colon\mu\le\mu_0\quad H_A\colon\mu&gt;\mu_0"></span></span></button>
+      <button data-v="two"><span class="m1">Zweiseitig</span><span class="m2"><span data-tex="H_0\colon\mu=\mu_0\quad H_A\colon\mu\ne\mu_0"></span></span></button>
+    </div>
+    <span class="seg g-var" id="gVar"><button data-v="z" class="sel"><span data-tex="\sigma"></span> bekannt<small>Gaußtest</small></button><button data-v="t"><span data-tex="s"></span> geschätzt<small>t-Test</small></button></span>
+    <div id="gSideA"><hr class="sb-divider">
+    <label class="switch g-sw"><input type="checkbox" id="gShowA" autocomplete="off"><span>Wahre Kurve einblenden</span></label>
+        <label class="slab">Beispiel: <span data-tex="\mu"></span> = <b id="gMuAv"></b> ml<input type="range" id="gMuA" min="990" max="999.5" step="0.1" value="995.8" autocomplete="off"></label></div>
+    <hr class="sb-divider">
+    <span class="sb-label">Stichprobe</span>
+    <label class="slab"><span data-tex="n"></span> = <b id="gNv"></b> Flaschen je Test<input type="range" id="gN" min="2" max="100" step="1" value="10" autocomplete="off"></label>
+    <label class="slab"><span data-tex="\sigma"></span> = <b id="gSigv"></b> ml<input type="range" id="gSig" min="1" max="10" step="0.5" value="4" autocomplete="off"></label>
+    <span class="sb-label" style="margin-top:14px">Signifikanzniveau</span>
+    <label class="slab" style="margin-bottom:0"><span data-tex="\alpha"></span> = <b id="gAv"></b><input type="range" id="gAlpha" min="0" step="1" autocomplete="off"></label>
+    <div class="rast" id="gRast"></div>
+  </aside>
+  <div class="main">
+    <div class="g-bar" id="gBar">
+      <button class="btn primary" id="gPlay">▶ Abspielen</button>
+      <span class="seg" id="gSteps"><button data-v="1" class="sel">Test</button><button data-v="2">Fehler 1. Art</button><button data-v="3">Fehler 2. Art</button><button data-v="4">Power</button></span>
+      <button class="btn danger" id="gReset">↺ Reset</button>
+    </div>
+    <div class="g-grid">
+      <div class="g-welten" id="gWelten">
+        <div class="plotcard"><div class="ph g-kopf"><span class="no">1</span><span id="gH1"></span><span class="g-zieh"><button class="btn" id="gA1">1×</button><button class="btn" id="gA10">10×</button><button class="btn" id="gA500">500×</button></span></div><div class="g-flow"><canvas id="gQA"></canvas><span class="g-pf">→</span><canvas id="gPA"></canvas></div></div>
+        <div class="plotcard" id="gWB"><div class="ph g-kopf"><span class="no">2</span><span id="gH2"></span><span class="g-zieh"><button class="btn" id="gB1">1×</button><button class="btn" id="gB10">10×</button><button class="btn" id="gB500">500×</button></span></div><div class="g-flow"><canvas id="gQB"></canvas><span class="g-pf">→</span><canvas id="gPB"></canvas></div></div>
+          <div class="axrow">
+            <span>Achse</span><span class="seg" id="gAx"><button data-v="z" class="sel">standardisiert</button><button data-v="ml" id="gAxMl"><span data-tex="\bar{x}"></span> in ml</button></span>
+            <button class="btn" id="gAxIn">enger</button><button class="btn" id="gAxOut">weiter</button><button class="btn" id="gAxStd">Standard</button>
+          </div>
+        <div class="qtab" id="gTab" hidden></div>
+      </div>
+      <div id="gRechts">
+        <div class="plotcard" id="gTafel"></div>
+        <div class="plotcard" id="gRegel"></div>
+        <div class="plotcard" id="gProben" hidden></div>
+        <div class="plotcard" id="gKP"><div class="ph" id="gHP"></div><canvas id="gPC"></canvas></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="katex/katex.min.js"></script>
+<script src="js/lib.js?v=20261219o"></script>
+<script src="js/snv.js?v=20261219o"></script>
+<script src="js/ki.js?v=20261219o"></script>
+<script src="js/gauss.js?v=20261219o"></script>
+</body>
+</html>
