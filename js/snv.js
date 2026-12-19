@@ -13,8 +13,9 @@
 
   /* Skalierung der Histogramme: Solange wenige Stichproben da sind, hat jeder Stein 1/10 der Kurvenhöhe und der Stapel wächst
      unter die Kurve; ab dann ist es ein gewöhnliches Dichte-Histogramm (Fläche 1). Der Übergang ist stufenlos.
-     Die theoretische Kurve erscheint erst ab dem Dichte-Histogramm: Vorher passt ihr Maßstab nicht, und sie verriete das Ergebnis. */
-  const nEff=(N,peak,bw)=>Math.max(N, 10/(peak*bw));
+     Spätestens bei KURVE_AB ist der Übergang fertig, unabhängig von n, Achse und Balkenzahl. Genau dann erscheint die theoretische
+     Kurve, in Plot 2 und 3 gleichzeitig: Vorher passt ihr Maßstab nicht, und sie verriete das Ergebnis. */
+  const KURVE_AB=100, nEff=(N,peak,bw)=>Math.max(N, Math.min(KURVE_AB, 10/(peak*bw)));
 
   /* Überschrift eines Schritts: Nummer, Titel, Angaben rechts, darunter die Formelzeile */
   const head=(k,title,meta,line)=>{ $('sH'+k).innerHTML=`<div class="ph-t"><span class="no">${k}</span><span><b>${title}</b></span><span class="ph-m">${meta}</span></div>${line?`<div class="ph-f">${line}</div>`:''}`; };
@@ -76,21 +77,21 @@
     axisUI(xl);
     const xb2=S.phase===1?S.xb.slice(0,-1):S.xb, hs = histo(xb2, xl[0], xl[1], S.bins), N=xb2.length;
     const N2=nEff(N,th(m,S.n),hs.bw); let ymax = N ? Math.max(...hs.counts)/(N2*hs.bw) : 0;
-    const bell2=N2<=N, leer=P=>P.text('noch keine Stichprobe gezogen',(P.x0+P.x1)/2,(P.y0+P.y1)/2,{align:'center',size:13,col:C.muted});
+    const bell=(S.phase?S.xb.length-1:S.xb.length)>=KURVE_AB, leer=P=>P.text('noch keine Stichprobe gezogen',(P.x0+P.x1)/2,(P.y0+P.y1)/2,{align:'center',size:13,col:C.muted});
     ymax=Math.max(ymax, th(m,S.n));
     const eh = S.exps.map(x=>({x, h:histo(x.xb, xl[0], xl[1], S.bins), ne:nEff(x.xb.length,th(m,x.n),hs.bw)}));
     eh.forEach(({x,h,ne})=>{ ymax=Math.max(ymax, Math.max(...h.counts)/(ne*h.bw)); ymax=Math.max(ymax,th(m,x.n)); });
     if(!ymax) ymax=th(m,S.n);
-    P2.begin(xl,[0,ymax*1.12],TOP).frame({xlabel:'\\mbar{x} in '+d.unit, ylabel:N2>N?'Anzahl':'Dichte', yticks:false});
+    P2.begin(xl,[0,ymax*1.12],TOP).frame({xlabel:'\\mbar{x} in '+d.unit, ylabel:bell?'Dichte':'Anzahl', yticks:false});
     head(2,`Mittelwerte</b> ${tex('\\overline{X}=\\frac{1}{n}\\sum_{i=1}^{n}X_i',1)}<b>`,`${de(N,0)} Stichpr.`,'');
     P2.clip();
     if(N) P2.bricks(hs,N2,S.phase===1?[]:xb2.slice(N-S.fresh),'#7d9cab',NEU);
     balken={2:{P:P2,h:hs,N:N2,werte:xb2}}; umriss(2);
-    eh.forEach(({x,h,ne})=>{ P2.steps(h.edges,h.counts,ne,x.col,2); if(ne<=x.xb.length) P2.curve(v=>th(v,x.n),x.col,1.4,[5,4]); });
-    if(bell2) P2.curve(v=>th(v,S.n),C.h0,2);
+    eh.forEach(({x,h,ne})=>{ P2.steps(h.edges,h.counts,ne,x.col,2); if(x.xb.length>=KURVE_AB) P2.curve(v=>th(v,x.n),x.col,1.4,[5,4]); });
+    if(bell) P2.curve(v=>th(v,S.n),C.h0,2);
     P2.vline(m,C.h0,1.2,[5,4]).unclip();
     if(!N&&!eh.length) leer(P2);
-    if(bell2) P2.text('— 𝒩(\\m{μ}, \\m{σ}^{2}/\\m{n})', P2.x0+7, P2.y1+19, {size:15,col:C.h0});
+    if(bell) P2.text('— 𝒩(\\m{μ}, \\m{σ}^{2}/\\m{n})', P2.x0+7, P2.y1+19, {size:15,col:C.h0});
 
     if(N) P2.label(S.fresh>1?`■ neueste ${S.fresh}`:'■ neueste', P2.x1-6, P2.y1+14, {size:11.5,col:'#b34a33',align:'right'});
 
@@ -107,12 +108,12 @@
     const ne=k=>nEff(k,normPdf(0),hz.bw), N3=ne(M);
     let zmax=normPdf(0); if(M) zmax=Math.max(zmax, Math.max(...hz.counts)/(N3*hz.bw));
     const ez = S.exps.filter(x=>!est||x.n>1).map(x=>{ const z=std(x.xb,x.sb,x.n), h=histo(z,...zl,zb); zmax=Math.max(zmax,Math.max(...h.counts)/(ne(z.length)*h.bw)); return {x,z,h}; });
-    P3.begin(zl,[0,zmax*1.12],TOP).frame({xlabel:est?'\\m{t}':'\\m{z}', ylabel:N3>M?'Anzahl':'Dichte', ...(N3>M?{yticks:false}:{}), xticks:range(-4,4,1)});
+    const bell3=bell||ez.some(q=>q.z.length>=KURVE_AB);   // gespeicherte Experimente haben in Plot 2 ihre Kurve, also auch hier
+    P3.begin(zl,[0,zmax*1.12],TOP).frame({xlabel:est?'\\m{t}':'\\m{z}', ylabel:bell3?'Dichte':'Anzahl', ...(bell3?{}:{yticks:false}), xticks:range(-4,4,1)});
     P3.clip();
     if(M) P3.bricks(hz,N3,S.phase?[]:zs.slice(M-S.fresh),'#7d9cab',NEU);
     balken[3]={P:P3,h:hz,N:N3,werte:zs}; umriss(3);
     ez.forEach(({x,z,h})=>P3.steps(h.edges,h.counts,ne(z.length),x.col,2));
-    const bell3=N3<=M;
     if(bell3){ P3.curve(normPdf,C.h0,est?1.6:2,est?[5,4]:null); if(est) P3.curve(tc,TCOL,2.4); }
     P3.unclip(); if(!M&&!ez.length) leer(P3);
     if(bell3) P3.text(est?'- - 𝒩(0, 1)':'— 𝒩(0, 1)', P3.x0+7, P3.y1+19, {size:15,col:C.h0});
