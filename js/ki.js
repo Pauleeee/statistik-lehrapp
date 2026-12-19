@@ -5,14 +5,15 @@
    ===================================================================== */
 (function(){
   const S = { dist:'normal', p:{}, n:10, lvl:0.95, meth:'sigma', ax:null, zoom:false, hide:false, sort:false, list:[], sel:null, hov:null, akt:null, rech:false, timer:null };   // sel: angeklickte Stichprobe, null = die neueste
-  const P1=new Plot($('kP1'),140), P2=new Plot($('kP2'),140), P3=new Plot($('kP3'),300), TEAL='#1f8a8a', R=84;   // R: rechter Rand, Platz für die Breiten in ③; überall gleich, damit ① und ③ übereinander passen
+  const P1=new Plot($('kP1'),140), P2=new Plot($('kP2'),140), P3=new Plot($('kP3'),300), TEAL='#45697a', R=84;   // R: rechter Rand, Platz für die Breiten in ③; überall gleich, damit ① und ③ übereinander passen
   // x-Achse je Grundverteilung bewusst fest: kein Regler und keine Stichprobe verschiebt sie, so sieht man die Wirkung von n, μ und σ.
   // Nur von Hand änderbar (S.ax): Felder von/bis, Knöpfe enger/weiter, Standard; andere Verteilung → wieder Standard
   const AX = { normal:[980,1020], exp:[-5,25], unif:[-5,35], bimod:[30,110], logn:[-4000,14000], batt:[1600,3100] };
   const D = () => DISTS[S.dist];
   const mu = () => D().mean(S.p), sd = () => D().sd(S.p), se = () => sd()/Math.sqrt(S.n);
   const q = () => 1-(1-S.lvl)/2;
-  const factor = () => S.meth==='st' ? tInv(q(), S.n-1) : normInv(q());
+  let fKey='', fWert=0;   // gemerkt, weil er für jedes Intervall gebraucht wird (bei Tausenden sonst spürbar langsam)
+  const factor = () => { const k=S.meth+S.lvl+'/'+S.n; if(k!==fKey){ fKey=k; fWert=S.meth==='st' ? tInv(q(), S.n-1) : normInv(q()); } return fWert; };
   const half = d => factor()*(S.meth==='sigma' ? sd() : d.s)/Math.sqrt(S.n);
   const qTxt = () => texNum(q(), Math.max(2,String(+q().toFixed(4)).length-2));   // 0,95 · 0,975 · 0,9995
   const lvTxt = () => pct(S.lvl, Math.round(S.lvl*1000)%10 ? 1 : 0);
@@ -65,19 +66,19 @@
     const w=Math.max(5,f*1.4), pdf=t?x=>tPdf(x,S.n-1):x=>normPdf(x), zt=t?'t':'z';   // Achse hängt nur von n und Niveau ab, nicht von den Stichproben
     head(2, `<b>${t?'Mit s standardisiert':'Standardisiert'}</b> ${tex(t?'t=\\frac{\\bar{x}-\\mu}{s/\\sqrt{n}}':'z=\\frac{\\bar{x}-\\mu}{\\sigma/\\sqrt{n}}',1)}${S.hide?'':`<button type="button" class="btn lupe">${S.zoom?'ganze Kurve':'Ränder heranzoomen'}</button>`}`,
       S.hide?'':`${lv} liegen zwischen ${tex('-'+texNum(f,KV))} und ${tex(texNum(f,KV))}`);
-    // Zoom: nur die Höhe wird gestreckt, die Mitte der Kurve ragt oben hinaus. Orange = Fläche von t jenseits der z-Grenzen, grau = Normalverteilung
+    // Zoom: nur die Höhe wird gestreckt, die Mitte der Kurve ragt oben hinaus. Rot = Fläche von t jenseits der z-Grenzen, grau = Normalverteilung
     const zk=normInv(q()), ym=S.zoom?Math.min(.44,1.3*pdf(zk)):.44, beide=S.zoom&&t&&(f-zk)/(2*w)*(P2.cv.clientWidth-136)>54;   // beide Grenzen nur beschriften, wenn Platz ist
     P2.begin([-w,w],[0,ym],{t:4,b:22,r:R}).frame({yticks:false,xticks:S.hide?[]:beide?[-f,-zk,0,zk,f]:[-f,0,f],xfmt:x=>x?krit(x):'0'}); dots=[];
     if(S.hide) P2.text('Ohne μ kann man nicht standardisieren.',(P2.x0+P2.x1)/2,(P2.y0+P2.y1)/2+5,{align:'center',size:15,col:C.muted});
     else {
-      P2.clip().fill(pdf,-f,f,'rgba(31,138,138,.18)');
-      if(S.zoom&&t) [[-w,-zk],[zk,w]].forEach(([a,b])=>P2.fill(pdf,a,b,'#fff').fill(pdf,a,b,'rgba(232,116,59,.5)').fill(x=>Math.min(pdf(x),normPdf(x)),a,b,'#fff').fill(x=>Math.min(pdf(x),normPdf(x)),a,b,'rgba(100,116,139,.4)'));
+      P2.clip().fill(pdf,-f,f,'rgba(125,156,171,.28)');
+      if(S.zoom&&t) [[-w,-zk],[zk,w]].forEach(([a,b])=>P2.fill(pdf,a,b,'#fff').fill(pdf,a,b,'rgba(201,97,74,.5)').fill(x=>Math.min(pdf(x),normPdf(x)),a,b,'#fff').fill(x=>Math.min(pdf(x),normPdf(x)),a,b,'rgba(100,116,139,.4)'));
       if(t) P2.curve(x=>normPdf(x),C.muted,1.5,[4,4],3000); P2.curve(pdf,TEAL,2,null,3000).unclip();
       [-f,f].forEach(x=>P2.vline(x,TEAL,1.6,[5,4]));
       if(t){ const c=P2.c, y=P2.y1+15; c.strokeStyle=TEAL; c.lineWidth=2; c.beginPath(); c.moveTo(P2.x0+10,y); c.lineTo(P2.x0+30,y); c.stroke();
         c.strokeStyle=C.muted; c.lineWidth=1.5; c.setLineDash([4,4]); c.beginPath(); c.moveTo(P2.x0+10,y+17); c.lineTo(P2.x0+30,y+17); c.stroke(); c.setLineDash([]);
         const auss=`außerhalb ±${krit(zk)}`;   // im Zoom mit den Flächen in den Rändern
-        P2.label('t-Verteilung'+(S.zoom?`: ${pct(2*(1-tCdf(zk,S.n-1)))} ${auss}`:''),P2.x0+36,y+4,{col:S.zoom?'#c2410c':TEAL,align:'left',w:S.zoom?600:400})
+        P2.label('t-Verteilung'+(S.zoom?`: ${pct(2*(1-tCdf(zk,S.n-1)))} ${auss}`:''),P2.x0+36,y+4,{col:S.zoom?'#b34a33':TEAL,align:'left',w:S.zoom?600:400})
           .label('Normalverteilung'+(S.zoom?`: ${pct(1-S.lvl)} ${auss}`:''),P2.x0+36,y+21,{col:S.zoom?'#64748b':C.muted,align:'left',w:S.zoom?600:400}); }
       if(S.zoom) P2.text(`Höhe ${de(.44/ym,0)}-fach`,P2.x1-8,P2.y1+16,{align:'right',col:C.muted});
       const bw=9, st={}, b=x=>Math.round((P2.X(x)-P2.X(0))/bw), reihe=sel?[sel,...vis.filter(x=>x!==sel)]:[];   // Punkte stapeln, die gewählte Stichprobe zuunterst
@@ -97,6 +98,7 @@
     const c=P3.c, rowH=Math.min(16,(P3.y0-P3.y1-8)/Math.max(vis.length,1));
     if(!S.hide && m>xl[0]&&m<xl[1]) P3.vline(m,TEAL,2.5,null);
     if(N) P3.text('Breite',P3.x1+10,P3.y1-4,{size:12,w:600,col:C.muted});
+    if(N>vis.length) P3.text(`im Bild: die letzten ${vis.length}`,P3.x0,P3.y1-4,{size:12,col:C.muted});
     if(!N) P3.text('oben Stichproben ziehen',(P3.x0+P3.x1)/2,(P3.y0+P3.y1)/2+5,{align:'center',size:15,col:C.muted});
     vis.forEach((x,i)=>{ const y=P3.y1+4+(i+.5)*rowH, h=half(x), s=x===sel, col=farbe(x); rows.push({d:x,y});
       P3.clip(); c.strokeStyle=col; c.lineWidth=s?Math.max(3,Math.min(4.5,rowH*.6)):Math.max(1,Math.min(2.4,rowH*.5)); c.globalAlpha=s?1:.7;
@@ -168,7 +170,7 @@
     if(neu<w/40||neu>w*5) return; const z=m>a&&m<b ? m : (a+b)/2, st=niceStep(neu,50), r=v=>+(Math.round(v/st)*st).toPrecision(10);   // auf glatte Grenzen gerundet
     S.ax=[r(z-(z-a)*f), r(z+(b-z)*f)]; draw(); }
 
-  function add(k){ const d=D(); for(let i=0;i<k;i++){ const v=Array.from({length:S.n},()=>d.sample(S.p)), m=mean(v); S.list.push({m, s:sdev(v), v}); } S.sel=null; if(S.list.length>5000) S.list=S.list.slice(-5000); draw(); }
+  function add(k){ const d=D(); for(let i=0;i<k;i++){ const v=Array.from({length:S.n},()=>d.sample(S.p)), m=mean(v); S.list.push({m, s:sdev(v), v}); } S.sel=null; if(S.list.length>50000) S.list=S.list.slice(-50000); draw(); }
   function stop(){ clearInterval(S.timer); S.timer=null; $('kPlay').textContent='▶ Abspielen'; }
   function play(){ if(S.timer) return stop(); $('kPlay').textContent='■ Stopp'; S.timer=setInterval(()=>add(1),300); }
   const reset=()=>{ stop(); S.list=[]; S.sel=null; draw(); };
@@ -184,7 +186,7 @@
     [900,950,990,999],950,v=>{ S.lvl=v/1000; draw(); });
   $$('#kMeth button').forEach(b=>b.onclick=()=>{ $$('#kMeth button').forEach(x=>x.classList.toggle('sel',x===b)); S.meth=b.dataset.v; draw(); });
   sw('kHide',v=>{ S.hide=v; draw(); }); sw('kSort',v=>{ S.sort=v; draw(); });
-  $('k1').onclick=()=>add(1); $('k20').onclick=()=>add(20); $('k100').onclick=()=>add(100);
+  $('k1').onclick=()=>add(1); $('k20').onclick=()=>add(20); $('k100').onclick=()=>add(100); $('k500').onclick=()=>add(500); $('k1000').onclick=()=>add(1000);
   $('kPlay').onclick=play; $('kReset').onclick=reset;
   const pos=(cv,ev)=>{ const b=cv.getBoundingClientRect(); return [ev.clientX-b.left, ev.clientY-b.top]; };
   const naechste=(liste,abst,max)=>{ let best=null, bd=max; liste.forEach(p=>{ const a=abst(p); if(a<bd){ bd=a; best=p; } }); if(best){ S.sel=best.d; draw(); } };

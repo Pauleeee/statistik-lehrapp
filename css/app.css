@@ -1,7 +1,7 @@
-/* Statistik – Simulationen. Leichtes, ruhiges Layout (warmes Papier, wenig Rahmen) */
+/* Statistik – Simulationen. Leichtes, ruhiges Layout (kühles Weiß, Violettblau als Akzent, wenig Rahmen) */
 :root{
-  --ink:#1d2433; --muted:#5b6475; --soft:#8a93a3; --line:#e2ded6; --paper:#fbfaf7; --bg:#f3f1ec;
-  --orange:#e8743b; --orange-bg:#fdf0e8; --teal:#1f8a8a; --teal-bg:#eef6f6;
+  --ink:#26233f; --muted:#5a6072; --soft:#7b8291; --line:#dfe4e8; --paper:#ffffff; --bg:#f3f6f7;
+  --accent:#3a3760; --accent-bg:#eeedf5; --accent-dk:#3a3760; --teal:#7d9cab; --teal-bg:#e9f0f3;   /* Violett, Blaugrau; dazu Rot #c9614a und Lachs #c79a74 (Palette aus Farbenbuch) */
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5}
@@ -18,14 +18,14 @@ sub{font-size:.72em;line-height:0}
 .brand{font-weight:700;font-size:17px;letter-spacing:-.01em}
 .tab{display:flex;align-items:center;height:56px;color:var(--muted);text-decoration:none;font-size:15px;border-bottom:3px solid transparent}
 .tab:hover{color:var(--ink)}
-.tab.active{color:var(--ink);font-weight:600;border-bottom-color:var(--orange)}
+.tab.active{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
 
 /* Layout */
 .pane{display:none;grid-template-columns:250px 1fr;min-height:calc(100vh - 56px)}
 .pane.active{display:grid}
 .side{background:var(--paper);border-right:1px solid var(--line);padding:26px 18px 34px}
 .main{padding:28px 36px 60px;min-width:0;max-width:1280px}
-.sb-label{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--orange);margin:0 0 10px}
+.sb-label{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
 .sb-divider{border:none;border-top:1px solid var(--line);margin:20px 0}
 .hint{font-size:13px;color:var(--soft);line-height:1.5}
 
@@ -38,7 +38,7 @@ sub{font-size:.72em;line-height:0}
 .tt{display:flex;flex-direction:column;gap:6px}
 .tt button{text-align:left;padding:9px 12px;border-radius:9px;border:1.5px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;font:inherit;font-size:14px}
 .tt button:hover{border-color:var(--ink);color:var(--ink)}
-.tt button.sel{background:var(--orange-bg);border-color:var(--orange);color:var(--ink)}
+.tt button.sel{background:var(--accent-bg);border-color:var(--accent);color:var(--ink)}
 .tt .m1{display:block;font-weight:600;margin-bottom:1px}
 .tt .m2{display:block;font-size:13px}
 
@@ -48,9 +48,9 @@ sub{font-size:.72em;line-height:0}
 .param-row label,.slab{display:block;font-size:13px;color:var(--muted)}
 .param-row label b,.slab b{color:var(--ink);font-variant-numeric:tabular-nums}
 .slab{margin-bottom:10px}
-input[type=range]{display:block;width:100%;accent-color:var(--orange);margin-top:4px}
+input[type=range]{display:block;width:100%;accent-color:var(--accent);margin-top:4px}
 input[type=number],select{font:inherit;font-size:14px;border:1.5px solid var(--line);border-radius:7px;padding:5px 9px;background:#fff;color:var(--ink);margin-top:4px}
-input[type=number]:focus,select:focus{outline:none;border-color:var(--orange)}
+input[type=number]:focus,select:focus{outline:none;border-color:var(--accent)}
 select{width:100%}
 .param-row .w300{width:260px}.param-row .w200{width:150px}.param-row .flex{flex:1;min-width:200px}
 .numrow{display:flex;gap:8px}
@@ -59,9 +59,9 @@ select{width:100%}
 
 /* Schalter */
 .switch{display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-size:14px;color:var(--ink);user-select:none;padding-bottom:4px}
-.switch input{appearance:none;width:34px;height:19px;border-radius:10px;background:#cfcac0;position:relative;cursor:pointer;transition:background .15s;margin:0;flex:none}
+.switch input{appearance:none;width:34px;height:19px;border-radius:10px;background:#c3cad1;position:relative;cursor:pointer;transition:background .15s;margin:0;flex:none}
 .switch input::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:left .15s}
-.switch input:checked{background:var(--orange)}
+.switch input:checked{background:var(--accent)}
 .switch input:checked::after{left:17px}
 .side .switch{display:flex;margin:8px 0}
 
@@ -69,9 +69,9 @@ select{width:100%}
 .btnrow{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .btn{font:inherit;font-size:14px;padding:5px 13px;border-radius:7px;cursor:pointer;border:1.5px solid var(--line);background:#fff;color:var(--ink);line-height:1.4}
 .btn:hover{border-color:var(--ink)}
-.btn.warn{border-color:#f3c9a8;background:var(--orange-bg)}
-.btn.warn:hover{border-color:var(--orange)}
-.btn.danger{color:#b42318}
+.btn.warn{border-color:#cfcde0;background:var(--accent-bg)}
+.btn.warn:hover{border-color:var(--accent)}
+.btn.danger{color:#b34a33}
 .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
 .side .btn{width:100%;margin-bottom:6px}
 .draw{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}   /* Steuerung neben der Grundverteilung: 3 Knöpfe, darunter 2 */
@@ -84,7 +84,7 @@ select{width:100%}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:7px;overflow:hidden;margin-top:4px;background:#fff}
 .seg button{font:inherit;font-size:14px;padding:5px 11px;border:none;border-right:1.5px solid var(--line);background:none;color:var(--ink);cursor:pointer}
 .seg button:last-child{border-right:none}
-.seg button.sel{background:var(--orange);color:#fff}
+.seg button.sel{background:var(--accent);color:#fff}
 .side .seg{display:flex}.side .seg button{flex:1;padding:5px 4px}
 .formula{font-family:"STIX Two Math","Cambria Math","Times New Roman",serif;font-size:17px;color:var(--ink);white-space:nowrap}
 
@@ -101,7 +101,7 @@ select{width:100%}
 .axrow .seg{margin-top:0}.axrow .seg button{font-size:13px;padding:4px 9px}
 .axlim{display:inline-flex;gap:12px;white-space:nowrap}
 .axrow input{width:84px;margin:0;padding:3px 7px;font-size:13px}
-input.bad,input.bad:focus{border-color:#b42318}
+input.bad,input.bad:focus{border-color:#b34a33}
 
 .plotgrid{position:relative}
 .flyer{position:absolute;z-index:2;left:0;top:0;width:100%;height:100%;pointer-events:none}   /* Ebene für die Flug-Animation */
@@ -111,6 +111,7 @@ input.bad,input.bad:focus{border-color:#b42318}
 .ph.two .ph-t{min-height:54px}
 .ph-m{white-space:nowrap}
 .katex{font-size:1.1em;line-height:1}
+.katex .vlist-s{font-size:3px}   /* KaTeX: 1px. Safari rundet das bei Seitenzoom unter 100 % auf 0, dann rutschen Indizes und Brüche nach oben */
 .gross{display:inline-block;margin-left:6px}
 .gross .katex{font-size:17px}
 .axrow .btn{font-size:13px;padding:3px 10px}.axrow .btn:disabled{opacity:.4;cursor:default}
@@ -120,10 +121,10 @@ input.bad,input.bad:focus{border-color:#b42318}
 .ph-m{margin-left:auto;font-size:13px;color:var(--muted);text-align:right}
 .ph-f{margin-top:6px;text-align:center;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
 .ph-f i{display:inline-block;width:16px}
-.no{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:50%;background:var(--orange);color:#fff;font-size:12.5px;font-weight:700;letter-spacing:0;flex:none}
+.no{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:50%;background:var(--accent);color:#fff;font-size:12.5px;font-weight:700;letter-spacing:0;flex:none}
 .info-card-title .no{width:17px;height:17px;font-size:10.5px;margin-right:6px}
 .step2,.step3{position:relative}
-.step2::before,.step3::before{position:absolute;z-index:1;background:var(--orange-bg);border:1.5px solid var(--orange);color:#b4501c;font-size:13px;font-weight:600;border-radius:14px;line-height:1;padding:5px 11px;white-space:nowrap}
+.step2::before,.step3::before{position:absolute;z-index:1;background:var(--accent-bg);border:1.5px solid var(--accent);color:var(--accent-dk);font-size:13px;font-weight:600;border-radius:14px;line-height:1;padding:5px 11px;white-space:nowrap}
 .step2::before{content:"↓";top:-22px;left:50%;transform:translateX(-50%);padding:5px 9px;font-size:16px}
 .step3::before{content:"→";left:-27px;top:50%;padding:5px 9px;font-size:16px}
 .ph-t b{white-space:nowrap}
@@ -137,11 +138,11 @@ input.bad,input.bad:focus{border-color:#b42318}
 #ki .ph-m b{color:var(--ink);font-size:15px}
 .rast{position:relative;height:26px}
 .rast button{position:absolute;top:0;transform:translateX(-50%);font:inherit;font-size:12.5px;color:var(--muted);background:none;border:none;padding:6px 4px 2px;cursor:pointer;font-variant-numeric:tabular-nums}
-.rast button::before{content:"";position:absolute;top:0;left:50%;width:1.5px;height:6px;background:var(--orange)}
+.rast button::before{content:"";position:absolute;top:0;left:50%;width:1.5px;height:6px;background:var(--accent)}
 .rast button:hover{color:var(--ink)}
 .lupe{font-size:13px;padding:3px 10px;margin-left:18px;vertical-align:middle;white-space:nowrap}
 /* Tabellenausschnitt an den Grenzen in ② */
-.qtab{position:absolute;z-index:5;background:#fff;border:1.5px solid var(--orange);border-radius:10px;padding:10px 14px 12px;box-shadow:0 8px 26px rgba(60,40,20,.18);pointer-events:none;max-width:calc(100% - 12px);overflow-x:auto}
+.qtab{position:absolute;z-index:5;background:#fff;border:1.5px solid var(--accent);border-radius:10px;padding:10px 14px 12px;box-shadow:0 8px 26px rgba(38,35,63,.16);pointer-events:none;max-width:calc(100% - 12px);overflow-x:auto}
 .qtab[hidden]{display:none}
 .qtab.fest{pointer-events:auto}
 .tab-kopf{display:flex;align-items:center;gap:14px;font-size:15px;margin-bottom:8px;white-space:nowrap}
@@ -152,14 +153,14 @@ input.bad,input.bad:focus{border-color:#b42318}
 .qtab th{font-weight:600;color:var(--muted)}
 .qtab tr:first-child th{border-bottom:1.5px solid var(--line)}
 .qtab tr th:first-child{border-right:1.5px solid var(--line)}
-.qtab .band{background:var(--orange-bg);color:#b4501c}
-.qtab .treffer{background:var(--orange);color:#fff;font-weight:700;border-radius:4px}
+.qtab .band{background:var(--accent-bg);color:var(--accent-dk)}
+.qtab .treffer{background:var(--accent);color:#fff;font-weight:700;border-radius:4px}
 @media (max-width:1100px){.qtab{padding:8px 8px 10px}.qtab table{font-size:13px}.qtab th,.qtab td{padding:3px 6px}}
 .qtab .punkte th,.qtab .punkte td{padding-top:0;padding-bottom:0;color:var(--soft)}
 .tab-fuss{margin-top:7px;font-size:13px;color:var(--muted)}
 /* Rechnung zur Breite in ③ */
 #kRech{width:max-content}#kRech .tab-fuss{width:0;min-width:100%;line-height:1.4}   /* Fußtext bricht um, statt die Karte zu verbreitern */
-.bk-bild{display:flex;margin:2px 26px 0;color:#b4501c}
+.bk-bild{display:flex;margin:2px 26px 0;color:var(--accent-dk)}
 .bk-bild>span{flex:1;text-align:center;padding-bottom:5px;border-bottom:4px solid var(--ink);border-left:2px solid var(--ink)}
 .bk-bild>span:last-child{border-right:2px solid var(--ink)}
 .bk-x{display:flex;justify-content:space-between;font-size:13px;margin:4px 0 8px;white-space:nowrap;gap:12px}
@@ -180,7 +181,7 @@ input.bad,input.bad:focus{border-color:#b42318}
 .g-kopf{display:flex;align-items:center;gap:8px;font-size:16px}
 .g-zieh{margin-left:auto;display:flex;gap:6px}.g-zieh .btn{font-size:13px;padding:4px 11px}
 #gauss .g-flow{display:grid;grid-template-columns:minmax(0,3fr) 22px minmax(0,7fr);align-items:center}
-.g-pf{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--orange);background:var(--orange-bg);color:#b4501c;font-size:13px}
+.g-pf{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--accent);background:var(--accent-bg);color:var(--accent-dk);font-size:13px}
 .g-var{display:flex;margin-top:10px}.g-var button{flex:1;padding:5px 4px;font-size:13px}.g-var small{display:block;font-size:11.5px;opacity:.8}
 .seg button:disabled{opacity:.4;cursor:default}
 .g-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:10px}.g-bar .seg{margin:0}.g-bar #gReset{margin-left:auto}
@@ -208,9 +209,9 @@ input.bad,input.bad:focus{border-color:#b42318}
 .tafel .wert{font-size:14.5px;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tafel .wert span{display:inline-block}
 .tafel .sim{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.tafel .z-alpha{background:#fbeae8}.tafel .z-alpha b{color:#c0392b}.tafel .z-alpha.an{border-color:#c0392b}
-.tafel .z-beta{background:#fdf1dd}.tafel .z-beta b{color:#b45f06}.tafel .z-beta.an{border-color:#d97706}
-.tafel .z-ok,.tafel .z-power{background:var(--teal-bg)}.tafel .z-ok b,.tafel .z-power b{color:#156a6a}.tafel .z-ok.an,.tafel .z-power.an{border-color:var(--teal)}
+.tafel .z-alpha{background:#f9ebe7}.tafel .z-alpha b{color:#b34a33}.tafel .z-alpha.an{border-color:#b34a33}
+.tafel .z-beta{background:#f7eee4}.tafel .z-beta b{color:#8c5a2e}.tafel .z-beta.an{border-color:#c79a74}
+.tafel .z-ok,.tafel .z-power{background:var(--teal-bg)}.tafel .z-ok b,.tafel .z-power b{color:#3f6475}.tafel .z-ok.an,.tafel .z-power.an{border-color:var(--teal)}
 #gRegel{font-size:14.5px;line-height:1.55;padding:8px 14px 10px}
 #gRegel .gross .katex{font-size:16px}
 .g-bed{cursor:help;margin-top:4px}
@@ -232,7 +233,7 @@ input.bad,input.bad:focus{border-color:#b42318}
 @media (max-width:1380px){.g-kopf .leise{display:none}}
 
 /* Infokarten */
-#sInfo{grid-template-columns:.75fr 1.15fr 1.15fr}
+#sInfo{grid-template-columns:1fr 1fr 1fr}
 @media (min-width:901px){
   #snv .main{padding:14px 30px 14px}
   #snv .side{padding-top:20px}
@@ -243,13 +244,23 @@ input.bad,input.bad:focus{border-color:#b42318}
   #sInfo .info-card-title{margin-bottom:3px}
   .ph.two{padding-top:0;padding-bottom:4px}
 }
-#snv .ctrl .slab{margin-bottom:18px}
+#snv .ctrl .slab,#chi .ctrl .slab{margin-bottom:12px}
+.werte{margin-top:12px;font-size:13px;font-variant-numeric:tabular-nums}
+.werte-k{display:flex;justify-content:space-between;color:var(--muted);margin-bottom:4px;line-height:18px}
+.werte-k b{font-weight:600;color:#b34a33}
+.werte-k b.aus{color:var(--accent)}
+.werte-k button{font:inherit;font-size:17px;line-height:1;border:none;background:none;color:var(--muted);cursor:pointer;padding:0 5px}
+.werte-t{display:grid;grid-auto-rows:21px;align-content:start;border-top:1px solid var(--line)}
+.werte-t>span{text-align:center;line-height:20px;border-bottom:1px solid var(--line);white-space:nowrap}
+.werte-t>.werte-h{grid-column:1/-1;text-align:left;border:none;color:var(--soft);line-height:26px}
 .axlim[hidden],.sm{display:none}
-#snv .draw{display:flex;gap:6px}
-#snv .draw .btn{flex:1 1 auto;padding:7px 5px}
+#snv .draw,#chi .draw{display:flex;gap:6px}
+#snv .draw .btn,#chi .draw .btn{flex:1 1 auto;padding:7px 5px}
 #sInfo .info-card-title{text-transform:none;letter-spacing:.01em;font-size:12.5px}
 @media (min-width:901px) and (max-width:1250px){#snv .ctrl{padding:12px 16px}#snv .draw .btn{font-size:13px}#sInfo{gap:8px}#sInfo .info-card{padding:8px 9px}#sInfo .kt td+td,#sInfo .kt th{padding-left:4px}#sInfo .kt{font-size:11.5px}#sInfo .kt th{font-size:11px}}
-@media (max-width:1250px){#sInfo{grid-template-columns:auto auto auto}#sInfo .lg{display:none}#sInfo .sm{display:inline}}
+@media (max-width:1420px){#sInfo .lg{display:none}#sInfo .sm{display:inline}}
+@media (max-width:1250px){#sInfo{grid-template-columns:auto auto auto}}
+@media (min-width:901px) and (max-width:1180px){#sInfo .wo{display:none}}   /* schmal: in Kasten 1 reichen die Symbole */
 @media (max-width:900px){#sInfo{grid-template-columns:1fr}}
 .kt{width:100%;border-collapse:collapse;font-size:13px}
 .kt td,.kt th{padding:2px 0 2px 8px;text-align:right;white-space:nowrap;font-weight:600;vertical-align:baseline}
@@ -270,13 +281,13 @@ sup{font-size:.72em;line-height:0}
 /* Die Idee */
 .idea{background:var(--teal-bg);border-left:5px solid var(--teal);border-radius:0 10px 10px 0;padding:14px 20px;margin-top:22px;font-size:16px;line-height:1.6}
 .idea .tag{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.08em;color:#fff;background:var(--teal);border-radius:4px;padding:1px 7px;margin-right:8px;vertical-align:2px}
-.idea b{color:#156a6a}
+.idea b{color:#3f6475}
 
 /* Experimente */
 .explist{display:flex;flex-direction:column;gap:4px;margin-top:6px}
 .exp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 8px}
 .exp .x{margin-left:auto;cursor:pointer;color:var(--soft);border:none;background:none;font-size:15px}
-.exp .x:hover{color:#b42318}
+.exp .x:hover{color:#b34a33}
 
 @media (max-width:900px){
   .pane.active{display:block}
@@ -286,3 +297,19 @@ sup{font-size:.72em;line-height:0}
   .navbar{gap:16px;overflow-x:auto;padding:0 14px}
   .head h1{font-size:23px}
 }
+
+/* Reiter Chi-Quadrat: ① und Steuerung nebeneinander, ② und ③ untereinander auf derselben Achse */
+#chi .ph{padding:0 6px 4px}
+#chi .step2::before{top:-21px;padding:3px 8px;font-size:14px}
+#chi .plotgrid{margin-bottom:14px}
+#cInfo .kt{font-size:12px}#cInfo .kt .katex{font-size:1em}#cInfo .kt th{font-size:11px}#cInfo .kt td+td,#cInfo .kt th+th{padding-left:4px}#cInfo .kt td:first-child{padding-left:0}
+#chi .werte-t>.kx{color:var(--muted);text-align:left}
+@media (min-width:901px){
+  #chi .main{padding:14px 30px 14px}
+  #chi .plotcard{padding:8px 12px 4px;margin-bottom:14px}
+  #chi .plotgrid .plotcard{margin-bottom:0}
+  #chi .plotcard.ctrl{padding:12px 22px}
+  #chi .plotcard:last-child{margin-bottom:0}
+  #chi .axrow{padding:2px 0 4px}
+}
+@media (max-width:1250px) and (min-width:901px){#chi.pane.active{grid-template-columns:240px 1fr}#chi .main{padding-left:16px;padding-right:16px}#chi .plotcard.ctrl{padding:12px 16px}#chi .draw .btn{font-size:13px}#chi #cH1 .ph-t{font-size:14.5px;white-space:nowrap}}

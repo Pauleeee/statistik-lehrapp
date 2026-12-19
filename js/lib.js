@@ -2,9 +2,9 @@
    lib.js – Mathematik, Verteilungen, Zeichenhelfer, Reiter-Navigation
    ===================================================================== */
 
-const C = { h0:'#2c3e50', ha:'#7c4f0e', crit:'#922b21', alpha:'#c0392b', beta:'#1a5276', power:'#1d6a39',
-  ok:'#52be80', err:'#e07b5a', accent:'#2563eb', muted:'#94a3b8', text:'#1e293b', grid:'#e8eef4',
-  exp:['#2563eb','#d97706','#7c3aed','#059669','#db2777'] };
+const C = { h0:'#26233f', ha:'#7c4f0e', crit:'#8f3324', alpha:'#c04f39', beta:'#1a5276', power:'#1d6a39',
+  ok:'#7d9cab', err:'#b8391c', accent:'#7d9cab', muted:'#94a3b8', text:'#26233f', grid:'#e8eef4',
+  exp:['#3a3760','#a06a38','#b34a33','#3f7f78','#8a5a86'] };
 const FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif';
 const $ = id => document.getElementById(id);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];

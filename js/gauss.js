@@ -10,7 +10,7 @@
   // x: die Stichprobe selbst, m: ihr Mittel (Abweichungen von μ in Einheiten von σ). sel: bis zu zwei ausgewählte Versuche {sc, nr}
   const S = { step:1, hA:false, type:'left', t:false, sig:4, n:10, alpha:0.05, muA:995.8, ax:'z', zf:1, A:[], B:[], sel:[], last:null, hi:null, tab:0, fest:false };
   const PA=new Plot($('gPA'),220), PB=new Plot($('gPB'),220), PC=new Plot($('gPC'),150), QA=new Plot($('gQA'),220), QB=new Plot($('gQB'),220);
-  const COL = { alpha:'#c0392b', beta:'#d97706', ok:'#1f8a8a', power:'#1f8a8a' };   // Fehler warm, richtig türkis
+  const COL = { alpha:'#c04f39', beta:'#a06a38', ok:'#4f7a8e', power:'#4f7a8e' };   // Fehler warm, richtig blaugrau
   const memo={}, merke=(name,key,f)=>{ if(!memo[name]||memo[name].key!==key) memo[name]={key,v:f()}; return memo[name].v; };
   const se = (n=S.n) => S.sig/Math.sqrt(n), delta = (n=S.n) => (S.muA-M0)/se(n), G = () => S.t?'t':'z';
   const p = () => S.type==='two' ? 1-S.alpha/2 : 1-S.alpha, sym = () => S.type==='two' ? '1-\\alpha/2' : '1-\\alpha';
@@ -25,7 +25,7 @@
   const U = z => S.ax==='z' ? z : M0+z*se();   // z-Wert → Einheit der Achse
   const nm = sc => sc==='B'?'wahr':`\\m{${S.ax==='z'?'H':'μ'}}_{0}`;   // Name der Kurve. Bewusst nicht H_A: Der Test bestätigt keine Alternative, er lehnt nur H_0 ab
   const kSym = z => `${z<0?'−':''}\\m{${G()}}_{${S.t?'n−1; ':''}${S.type==='two'?'1−α/2':'1−α'}}`;   // z. B. −z_{1−α}
-  const SEL = [['a','#2563a8'],['b','#7c3aed']];   // Name und Farbe der beiden ausgewählten Stichproben
+  const SEL = [['a','#3a3760'],['b','#8c5a2e']];   // Name und Farbe der beiden ausgewählten Stichproben
   const auswahl = sc => S.sel.map((q,i)=>({...q,i})).filter(q=>(q.sc==='A'||S.step>2)&&(!sc||q.sc===sc));
   const probe = (sc,nr=S[sc].length-1) => { const v=S[sc][nr]; return v?{s:v[1],x:v[2],m:v[3]}:null; };
   let flaeche = {}, orte = {A:[],B:[]}, klassen = {}, unterMaus = null;   // orte: Lage der Punkte zum Anklicken
@@ -60,13 +60,13 @@
   /* ---------- Grundgesamtheit mit der letzten Stichprobe ---------- */
   function gesamt(P, sc){
     const m=sc==='A'?M0:S.muA, pk=normPdf(0,0,S.sig), innen=P.h-44, gw=auswahl(sc), c=P.c;
-    const zeigen=gw.length?gw.map(q=>({...probe(sc,q.nr),i:q.i,col:SEL[q.i][1],xcol:SEL[q.i][1],name:`\\mbar{x}_{${SEL[q.i][0]}}`})):S[sc].length?[{...probe(sc),i:0,col:C.h0,xcol:'#c2571f',name:'\\mbar{x}'}]:[];
+    const zeigen=gw.length?gw.map(q=>({...probe(sc,q.nr),i:q.i,col:SEL[q.i][1],xcol:SEL[q.i][1],name:`\\mbar{x}_{${SEL[q.i][0]}}`})):S[sc].length?[{...probe(sc),i:0,col:C.h0,xcol:'#8c5a2e',name:'\\mbar{x}'}]:[];
     const xl=achseG(); P.begin(xl,[0,pk*innen/Math.max(40,innen-60)],{l:10,r:10,t:4,b:40}).frame({yticks:false,xticks:P.cv.clientWidth*10/(xl[1]-xl[0])<40?[M0]:[990,1000,1010],xlabel:'\\m{x} in ml'});
     const eng=P.cv.clientWidth<120; P.text('Grundgesamtheit',P.x0+(eng?1:7),P.y1+17,{col:C.muted,size:eng?9.5:13});
     const f=x=>normPdf(x,m,S.sig); P.clip(); P.fill(f,xl[0],xl[1],'rgba(100,116,139,.16)'); P.curve(f,C.h0,2,null,600);
     zeigen.forEach(pr=>{ c.fillStyle=pr.col; c.globalAlpha=gw.length?.75:.6; pr.x.forEach(v=>{ c.beginPath(); c.arc(P.X(m+S.sig*v),P.y0-6-11*pr.i,4,0,2*Math.PI); c.fill(); }); c.globalAlpha=1; });
     P.unclip(); P.vline(m,C.h0,1.5,null,P.Y(pk),P.y0); P.label(sc==='A'?'\\m{μ}_{0}':`\\m{μ} = ${de(S.muA,S.muA%1?1:0)}`,P.X(m),P.Y(pk)-5,{col:C.h0,size:13});
-    zeigen.forEach(pr=>{ const x=P.X(m+S.sig*pr.m), h=32+26*pr.i; c.strokeStyle=gw.length?pr.col:'#e8743b'; c.lineWidth=3; c.beginPath(); c.moveTo(x,P.y0); c.lineTo(x,P.y0-h); c.stroke(); P.label(pr.name,x,P.y0-h-5,{col:pr.xcol,size:13}); });
+    zeigen.forEach(pr=>{ const x=P.X(m+S.sig*pr.m), h=32+26*pr.i; c.strokeStyle=gw.length?pr.col:'#c79a74'; c.lineWidth=3; c.beginPath(); c.moveTo(x,P.y0); c.lineTo(x,P.y0-h); c.stroke(); P.label(pr.name,x,P.y0-h-5,{col:pr.xcol,size:13}); });
   }
 
   /* Dichte von t unter H_A: nichtzentrale t-Verteilung, auf einem Raster berechnet und dazwischen linear */

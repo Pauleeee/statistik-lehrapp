@@ -3,10 +3,10 @@
    Grundverteilung → Normalverteilung → standardisiert 𝒩(0, 1)
    ===================================================================== */
 (function(){
-  const S = { dist:'normal', p:{}, n:5, xb:[], last:null, exps:[], sb:[], est:false, anim:true, fresh:0, phase:0, raf:0,   // fresh: so viele Stichproben kamen beim letzten Klick dazu (orange)
+  const S = { dist:'normal', p:{}, n:5, xb:[], v:[], sel:null, last:null, exps:[], sb:[], est:false, anim:true, fresh:0, phase:0, raf:0,   // fresh: so viele Stichproben kamen beim letzten Klick dazu (rot)
        // phase (nur im Flug): 1 = neueste fehlt noch in Plot 2 und 3, 2 = nur noch in Plot 3
      ax:'base', own:null, bins:40, timer:null };
-  const P1=new Plot($('sP1'),222), P2=new Plot($('sP2'),290), P3=new Plot($('sP3'),290), TOP={t:10}, TCOL='#1f8a8a', NEU='#e8743b';   // Überschriften stehen als HTML über den Plots (head)
+  const P1=new Plot($('sP1'),222), P2=new Plot($('sP2'),290), P3=new Plot($('sP3'),290), TOP={t:10}, TCOL='#3a3760', NEU='#c9614a';   // Überschriften stehen als HTML über den Plots (head)
   const D = () => DISTS[S.dist];
   const mu = () => D().mean(S.p), sd = () => D().sd(S.p), se = n => sd()/Math.sqrt(n);
   const xdec = () => (D().nk??2)-1;   // info() rechnet dec+1
@@ -27,16 +27,32 @@
       const card1=H('sH1')+20, card2=$('sP2').parentElement.offsetHeight-$('sP2').offsetHeight;   // Kartenhöhe ohne Plot
       const free=innerHeight-56-28-14-12-H('sInfo')-card2;                         // Navigation, Ränder, Abstände, Kästen
       const row=Math.min(300,Math.max(free*.45,ctrl,card1+150));
-      a=Math.round(row-card1); b=Math.round(Math.min(380,Math.max(free-row,150)));
+      a=Math.round(row-card1); b=Math.round(Math.min(380,Math.max(free-row,128)));
     }
     P1.h=a; P2.h=P3.h=b; return Math.abs(a-old[0])>1||Math.abs(b-old[1])>1;
   }
+  /* Die zuletzt gezogene Stichprobe als kleine Tabelle unter den Knöpfen; ab n > 20 nur noch ihr Mittelwert.
+     Die Höhe ist immer für 20 Werte reserviert, damit beim Ziehen und beim Ändern von n nichts springt. */
+  const NMAX=20;
+  function werte(k){
+    const el=$('sWerte'), L=zeigt(), sp=Math.max(3,Math.min(10,Math.floor(el.clientWidth/60))), viel=S.n>NMAX;
+    el.innerHTML=`<div class="werte-k"><span>${L?.aus?'Ausgewählte':'Letzte'} Stichprobe${L?` in ${D().unit}`:''}${L?.aus?' <button type="button" title="zurück zur neuesten Stichprobe" aria-label="Auswahl aufheben">×</button>':''}</span>${L?`<b${L.aus?' class="aus"':''}>${tex('\\bar{x}')} = ${de(L.m,k)}</b>`:''}</div>
+      <div class="werte-t" style="grid-template-columns:repeat(${sp},1fr);height:${Math.ceil(NMAX/sp)*21+1}px">${viel?`<span class="werte-h">Einzelwerte erscheinen bis n = ${NMAX}</span>`:(L?L.vals:Array(S.n).fill(null)).map(v=>`<span>${v===null?'–':de(v,k)}</span>`).join('')}</div>`;
+    const x=el.querySelector('button'); if(x) x.onclick=()=>{ S.sel=null; draw(); };
+  }
+  /* Angezeigte Stichprobe: die aus einem Balken ausgewählte (S.sel, violett), sonst die neueste (rot) */
+  const zeigt=()=>S.sel===null?S.last:{vals:S.v[S.sel],m:S.xb[S.sel],aus:true};
+  let balken={}, maus=null;   // balken[k] = Histogramm in Plot k samt seinen Werten, maus = Balken unter dem Mauszeiger
+  const umriss=k=>{ const {P,h,N,werte:w}=balken[k], c=P.c, nr=v=>Math.floor((v-h.edges[0])/h.bw);
+    const zeichne=(i,voll)=>{ if(!h.counts[i]) return; const x=P.X(h.edges[i]), b=P.X(h.edges[i+1])-x, y=Math.min(P.Y(h.counts[i]/(N*h.bw)),P.y0-5);
+      if(voll){ c.fillStyle='rgba(58,55,96,.45)'; c.fillRect(x,y,b,P.y0-y); } c.strokeStyle=C.h0; c.lineWidth=voll?2:1.3; c.strokeRect(x,y,b,P.y0-y); };
+    P.clip(); if(maus&&maus.k===k) zeichne(maus.i); if(S.sel!==null) zeichne(nr(w[S.sel]),true); P.unclip(); };
   function draw(){ paint(); if(fit()) paint(); }
 
   function paint(){
     const d=D(), m=mu(), s=sd(), e=se(S.n), xr=d.xr(S.p), dec=xdec();
     const th=(v,n)=>normPdf(v,m,se(n));   // theoretische Dichte von X̄
-    $('sNv').textContent=S.n;
+    $('sNv').textContent=S.n; werte(dec+1);
 
     /* --- Plot 1: Grundverteilung mit letzter Stichprobe --- */
     let pmax=0; lin(...xr,400).forEach(x=>pmax=Math.max(pmax,d.pdf(x,S.p)));
@@ -44,14 +60,15 @@
     head(1,'Grundverteilung','','');
     P1.clip().fill(x=>d.pdf(x,S.p),xr[0],xr[1],'rgba(148,163,184,.25)').curve(x=>d.pdf(x,S.p),'#64748b',2).unclip();
     P1.vline(m,C.h0,1.3,[5,4]).label('\\m{μ}',P1.X(m),P1.y1+14,{col:C.h0});
-    if(S.last){
+    const L=zeigt();
+    if(L){ const PC=L.aus?'rgba(58,55,96,.85)':'rgba(201,97,74,.9)', LC=L.aus?'#3a3760':'#c9614a', TC=L.aus?'#3a3760':'#b34a33';
       const c=P1.c; P1.clip();
-      S.last.vals.forEach(v=>{ c.beginPath(); c.arc(P1.X(v),P1.y0-9,5,0,2*Math.PI); c.fillStyle='rgba(232,116,59,.9)'; c.fill(); c.strokeStyle='#fff'; c.lineWidth=1; c.stroke(); });
-      P1.vline(S.last.m,'#e8743b',2.5,null,P1.y1+22,P1.y0).unclip();
-      const lm=S.last.m, out=lm<xr[0]?-1:lm>xr[1]?1:0, txt=`\\mbar{x} = ${de(lm,dec+1)} ${d.unit}`;   // x̄ außerhalb der Achse: Hinweis am Rand
-      if(out) P1.label(out>0?txt+'  →':'←  '+txt, out>0?P1.x1-8:P1.x0+8, P1.y1+36, {col:'#c2410c', align:out>0?'right':'left'});
+      L.vals.forEach(v=>{ c.beginPath(); c.arc(P1.X(v),P1.y0-9,5,0,2*Math.PI); c.fillStyle=PC; c.fill(); c.strokeStyle='#fff'; c.lineWidth=1; c.stroke(); });
+      P1.vline(L.m,LC,2.5,null,P1.y1+22,P1.y0).unclip();
+      const lm=L.m, out=lm<xr[0]?-1:lm>xr[1]?1:0, txt=`\\mbar{x} = ${de(lm,dec+1)} ${d.unit}`;   // x̄ außerhalb der Achse: Hinweis am Rand
+      if(out) P1.label(out>0?txt+'  →':'←  '+txt, out>0?P1.x1-8:P1.x0+8, P1.y1+36, {col:TC, align:out>0?'right':'left'});
       else { const X=P1.X(lm), w=rich(P1.c,txt,0,0,12,600,null,'left',true)+14, fr=X+w<=P1.x1, fl=X-w>=P1.x0, right=fr&&(lm>m||!fl);   // Seite wählen, auf der der Text passt
-        if(fr||fl) P1.label(txt, X+(right?8:-8), P1.y1+36, {col:'#c2410c', align:right?'left':'right'}); else P1.label(txt, (P1.x0+P1.x1)/2, P1.y1+36, {col:'#c2410c'}); }
+        if(fr||fl) P1.label(txt, X+(right?8:-8), P1.y1+36, {col:TC, align:right?'left':'right'}); else P1.label(txt, (P1.x0+P1.x1)/2, P1.y1+36, {col:TC}); }
     }
 
     /* --- Plot 2: Verteilung der X̄ --- */
@@ -67,14 +84,15 @@
     P2.begin(xl,[0,ymax*1.12],TOP).frame({xlabel:'\\mbar{x} in '+d.unit, ylabel:N2>N?'Anzahl':'Dichte', yticks:false});
     head(2,`Mittelwerte</b> ${tex('\\overline{X}=\\frac{1}{n}\\sum_{i=1}^{n}X_i',1)}<b>`,`${de(N,0)} Stichpr.`,'');
     P2.clip();
-    if(N) P2.bricks(hs,N2,S.phase===1?[]:xb2.slice(N-S.fresh),'#2563eb',NEU);
+    if(N) P2.bricks(hs,N2,S.phase===1?[]:xb2.slice(N-S.fresh),'#7d9cab',NEU);
+    balken={2:{P:P2,h:hs,N:N2,werte:xb2}}; umriss(2);
     eh.forEach(({x,h,ne})=>{ P2.steps(h.edges,h.counts,ne,x.col,2); if(ne<=x.xb.length) P2.curve(v=>th(v,x.n),x.col,1.4,[5,4]); });
     if(bell2) P2.curve(v=>th(v,S.n),C.h0,2);
     P2.vline(m,C.h0,1.2,[5,4]).unclip();
     if(!N&&!eh.length) leer(P2);
     if(bell2) P2.text('— 𝒩(\\m{μ}, \\m{σ}^{2}/\\m{n})', P2.x0+7, P2.y1+19, {size:15,col:C.h0});
 
-    if(N) P2.label(S.fresh>1?`■ neueste ${S.fresh}`:'■ neueste', P2.x1-6, P2.y1+14, {size:11.5,col:'#c2410c',align:'right'});
+    if(N) P2.label(S.fresh>1?`■ neueste ${S.fresh}`:'■ neueste', P2.x1-6, P2.y1+14, {size:11.5,col:'#b34a33',align:'right'});
 
     /* --- Plot 3: standardisiert, mit σ (→ z) oder mit dem s der jeweiligen Stichprobe (→ t) --- */
     const zl=[-4.5,4.5], zb=Math.max(10,Math.round(S.bins*0.6)), est=S.est, mid=()=>(P3.x0+P3.x1)/2;
@@ -91,7 +109,8 @@
     const ez = S.exps.filter(x=>!est||x.n>1).map(x=>{ const z=std(x.xb,x.sb,x.n), h=histo(z,...zl,zb); zmax=Math.max(zmax,Math.max(...h.counts)/(ne(z.length)*h.bw)); return {x,z,h}; });
     P3.begin(zl,[0,zmax*1.12],TOP).frame({xlabel:est?'\\m{t}':'\\m{z}', ylabel:N3>M?'Anzahl':'Dichte', ...(N3>M?{yticks:false}:{}), xticks:range(-4,4,1)});
     P3.clip();
-    if(M) P3.bricks(hz,N3,S.phase?[]:zs.slice(M-S.fresh),'#2563eb',NEU);
+    if(M) P3.bricks(hz,N3,S.phase?[]:zs.slice(M-S.fresh),'#7d9cab',NEU);
+    balken[3]={P:P3,h:hz,N:N3,werte:zs}; umriss(3);
     ez.forEach(({x,z,h})=>P3.steps(h.edges,h.counts,ne(z.length),x.col,2));
     const bell3=N3<=M;
     if(bell3){ P3.curve(normPdf,C.h0,est?1.6:2,est?[5,4]:null); if(est) P3.curve(tc,TCOL,2.4); }
@@ -117,16 +136,17 @@
 
   function info(m,s,e,zs,dec){
     const N=S.xb.length, mx=N?mean(S.xb):NaN, sx=sdev(S.xb), inside=zs.length?zs.filter(z=>Math.abs(z)<=1.96).length/zs.length:NaN;
+    const L=zeigt(), ls=L&&S.n>1?sdev(L.vals):NaN;   // s der gezeigten Stichprobe
     const est=S.est, v=S.n-1, fin=zs.filter(Number.isFinite), th95=est&&v>0?2*tCdf(1.96,v)-1:NaN;
     /* Tabelle: erste Spalte Name, danach je Spaltenkopf ein Wert */
     const tab=(heads,rows)=>`<table class="kt">${heads?`<tr><th></th>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>`:''}${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
     const u=D().unit, sq=x=>x*x, xq='\\bar{x}', XQ=tex(xq), s2=k=>tex(`s_{${k}}^2`), s1=k=>tex(`s_{${k}}`), ab=k=>tex(`|${k}|\\le 1{,}96`);
     const w=(x,d)=>Number.isFinite(x)?`${de(x,d)} ${u}`:'–', w2=x=>Number.isFinite(x)?`${x>=1e6?de(x/1e6,2)+' Mio.':de(x,x>=1000?0:x>=100?1:2)} ${u}²`:'–';   // Varianz: Einheit zum Quadrat
-    const NV='Varianz', NS='Standardabw<span class="lg">eichung</span><span class="sm">.</span>', tv=v>2?v/(v-2):v===2?Infinity:NaN, inf=x=>x===Infinity?'∞':de(x,2);
+    const X=n=>`<span class="wo">${n} </span>`, NV='Varianz', NS='Standardabw<span class="lg">eichung</span><span class="sm">.</span>', tv=v>2?v/(v-2):v===2?Infinity:NaN, inf=x=>x===Infinity?'∞':de(x,2);
     $('sInfo').innerHTML=`
-      <div class="info-card"><div class="info-card-title"><span class="no">1</span>Grundverteilung</div>${tab(null,[['Erwartungswert '+tex('\\mu'),w(m,dec+1)],[NV+' '+tex('\\sigma^2'),w2(sq(s))],[NS+' '+tex('\\sigma'),w(s,dec+1)]])}</div>
+      <div class="info-card"><div class="info-card-title"><span class="no">1</span>Grundverteilung</div>${tab(['Stichprobe','wahr'],[[X('Mittelwert')+tex('\\bar{x}')+' / '+tex('\\mu'),w(L?L.m:NaN,dec+1),w(m,dec+1)],[X(NV)+tex('s^2')+' / '+tex('\\sigma^2'),w2(sq(ls)),w2(sq(s))],[X(NS)+tex('s')+' / '+tex('\\sigma'),w(ls,dec+1),w(s,dec+1)]])}</div>
       <div class="info-card"><div class="info-card-title"><span class="no">2</span>Mittelwerte ${tex('\\overline{X}')} (${tex('n='+S.n)})</div>${tab(['simuliert','Theorie'],[
-          ['Mittelwert der '+XQ,w(mx,dec+1),w(m,dec+1)],[`${NV} ${s2(xq)}`,w2(sq(sx)),w2(sq(e))],[`${NS} ${s1(xq)}`,w(sx,dec+1),w(e,dec+1)]])}</div>
+          ['Mittelwert der '+XQ,w(mx,dec+1),w(m,dec+1)],[`${NV} der ${XQ}`,w2(sq(sx)),w2(sq(e))],[`${NS} der ${XQ}`,w(sx,dec+1),w(e,dec+1)]])}</div>
       ${est ? `<div class="info-card"><div class="info-card-title"><span class="no">3</span>Mit ${tex('s')} standardisiert: ${tex('t')}</div>${tab(['simuliert',tex(`t_{${Math.max(v,0)}}`),tex('\\mathcal{N}(0,1)')],[
           ['Mittelwert der '+tex('t'),de(mean(fin),2),v>1?'0':'–','0'],[`${NV} ${s2('t')}`,de(sq(sdev(fin)),2),inf(tv),'1'],[`${NS} ${s1('t')}`,de(sdev(fin),2),inf(Math.sqrt(tv)),'1'],['Anteil '+ab('t'),pct(inside),pct(th95),'95 %']])}</div>`
         : `<div class="info-card"><div class="info-card-title"><span class="no">3</span>Standardisiert: ${tex('z')}</div>${tab(['simuliert','Theorie'],[
@@ -157,13 +177,25 @@
   }
   const still=matchMedia('(prefers-reduced-motion: reduce)'), animOn=()=>S.anim&&!still.matches;
 
-  function pull(k){ S.fresh=k; const d=D(); for(let i=0;i<k;i++){ const vals=Array.from({length:S.n},()=>d.sample(S.p)), m=mean(vals); S.xb.push(m); S.sb.push(sdev(vals)); S.last={vals,m}; } }
+  function pull(k){ S.fresh=k; S.sel=null; const d=D(); for(let i=0;i<k;i++){ const vals=Array.from({length:S.n},()=>d.sample(S.p)), m=mean(vals); S.xb.push(m); S.v.push(vals); S.sb.push(sdev(vals)); S.last={vals,m}; } }
   function add(k){ cancelFly(); pull(k); draw(); }
   function stop(){ clearInterval(S.timer); S.timer=null; $('sPlay').textContent='▶ Abspielen'; }
   function play(){ if(S.timer) return stop(); $('sPlay').textContent='■ Stopp';
     S.timer=setInterval(()=>{ if(S.raf) return; if(animOn()&&S.xb.length<5) return fly();   // die ersten fünf in Ruhe, dann schnell
       add(S.xb.length<30?1:S.xb.length<200?5:20); if(S.xb.length>=3000) stop(); },110); }
-  const reset=(all)=>{ stop(); cancelFly(); S.xb=[]; S.sb=[]; S.last=null; if(all) S.exps=[]; draw(); };
+  const reset=(all)=>{ stop(); cancelFly(); S.xb=[]; S.sb=[]; S.v=[]; S.sel=null; maus=null; S.last=null; if(all) S.exps=[]; draw(); };
+
+  /* Klick auf einen Balken in Plot 2 oder 3 zeigt oben eine zufällige Stichprobe daraus, noch ein Klick eine andere */
+  [[2,P2],[3,P3]].forEach(([k,P])=>{ const cv=P.cv;
+    const treffer=ev=>{ const q=balken[k]; if(!q||!S.xb.length) return null; const r=cv.getBoundingClientRect(), x=ev.clientX-r.left, y=ev.clientY-r.top;
+      if(x<P.x0||x>P.x1||y<P.y1||y>P.y0) return null;
+      let best=null, dm=5; q.h.counts.forEach((v,i)=>{ if(!v) return; const a=P.X(q.h.edges[i]), b=P.X(q.h.edges[i+1]), d=x<a?a-x:x>b?x-b:0; if(d<dm){ dm=d; best=i; } }); return best; };   // bis 5 px daneben zählt noch
+    const setze=i=>{ if((maus?.k===k?maus.i:null)===i) return; maus=i===null?null:{k,i}; draw(); };
+    cv.onmousemove=ev=>{ if(S.raf||S.timer) return; const i=treffer(ev); cv.style.cursor=i===null?'':'pointer'; cv.title=i===null?'':'Klick: eine Stichprobe aus diesem Balken zeigen'; setze(i); };
+    cv.onmouseleave=()=>{ cv.style.cursor=''; setze(null); };
+    cv.onclick=ev=>{ stop(); if(S.raf){ cancelFly(); draw(); } const i=treffer(ev); if(i===null) return; const {h,werte:w}=balken[k];
+      const drin=[]; w.forEach((v,j)=>{ if(Math.floor((v-h.edges[0])/h.bw)===i&&j!==S.sel) drin.push(j); });
+      if(drin.length){ S.sel=drin[Math.floor(Math.random()*drin.length)]; draw(); } }; });
 
   let axDist=S.dist;   // neue Grundverteilung = andere Größenordnung, eigene Grenzen passen dann nicht mehr
   distControls('s', S, ()=>{ if(S.dist!==axDist){ axDist=S.dist; if(S.ax==='own') S.ax='base'; } reset(true); });

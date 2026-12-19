@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Statistik – Simulationen</title>
 <link rel="stylesheet" href="katex/katex.min.css">
-<link rel="stylesheet" href="css/app.css?v=20261219o">
+<link rel="stylesheet" href="css/app.css?v=20261219w">
 </head>
 <body>
 
@@ -14,6 +14,7 @@
   <a class="tab" href="#snv">Standardnormalverteilung</a>
   <a class="tab" href="#ki">Konfidenzintervall</a>
   <a class="tab" href="#gauss">Gaußtest</a>
+  <a class="tab" href="#chi">Chi-Quadrat</a>
 </nav>
 
 <!-- ================= STANDARDNORMALVERTEILUNG ================= -->
@@ -35,11 +36,12 @@
     <div class="plotgrid">
       <div class="plotcard"><div class="ph" id="sH1"></div><canvas id="sP1"></canvas></div>
       <div class="plotcard ctrl">
-        <label class="slab">Stichprobengröße <span data-tex="n"></span> = <b id="sNv"></b><input type="range" id="sN" min="1" max="50" step="1" value="5" autocomplete="off"></label>
+        <label class="slab">Stichprobengröße <span data-tex="n"></span> = <b id="sNv"></b><input type="range" id="sN" min="1" max="100" step="1" value="5" autocomplete="off"></label>
         <div class="draw">
           <button class="btn" id="s1">1×</button><button class="btn" id="s10">10×</button><button class="btn" id="s500">500×</button>
           <button class="btn primary" id="sPlay">▶ Abspielen</button><button class="btn danger" id="sReset">↺ Reset</button>
         </div>
+        <div class="werte" id="sWerte"></div>
       </div>
       <div class="plotcard step2"><div class="ph two" id="sH2"></div><canvas id="sP2"></canvas>
         <div class="axrow">
@@ -87,7 +89,7 @@
     <div class="param-panel">
       <div class="btnrow">
         <span class="grp">Stichproben ziehen:</span>
-        <button class="btn" id="k1">1×</button><button class="btn" id="k20">20×</button><button class="btn" id="k100">100×</button>
+        <button class="btn" id="k1">1×</button><button class="btn" id="k20">20×</button><button class="btn" id="k100">100×</button><button class="btn" id="k500">500×</button><button class="btn" id="k1000">1000×</button>
         <button class="btn primary" id="kPlay">▶ Abspielen</button>
         <span class="sep"></span><button class="btn danger" id="kReset">↺ Reset</button>
       </div>
@@ -155,10 +157,40 @@
   </div>
 </section>
 
+<!-- ================= CHI-QUADRAT ================= -->
+<section class="pane" id="chi">
+  <aside class="side">
+    <span class="sb-label">Darstellung</span>
+    <label class="switch"><input type="checkbox" id="cLangsam" checked autocomplete="off">Schritt für Schritt addieren</label>
+    <label class="switch"><input type="checkbox" id="cAndere" autocomplete="off">Kurven für andere k</label>
+    <label class="slab" style="margin-top:8px">Bins<br><input type="number" id="cBins" value="40" min="5" max="200" step="5" style="width:86px" autocomplete="off"></label>
+    <hr class="sb-divider">
+    <div id="cInfo"></div>
+  </aside>
+  <div class="main">
+    <div class="plotgrid">
+      <div class="plotcard"><div class="ph" id="cH1"></div><canvas id="cP1"></canvas></div>
+      <div class="plotcard ctrl">
+        <label class="slab">Freiheitsgrade <span data-tex="k"></span> = <b id="cKv"></b><input type="range" id="cK" min="1" max="30" step="1" value="3" autocomplete="off"></label>
+        <div class="draw">
+          <button class="btn" id="c1">1×</button><button class="btn" id="c10">10×</button><button class="btn" id="c500">500×</button>
+          <button class="btn primary" id="cPlay">▶ Abspielen</button><button class="btn danger" id="cReset">↺ Reset</button>
+        </div>
+        <div class="werte" id="cWerte"></div>
+      </div>
+    </div>
+    <div class="plotcard step2"><div class="ph" id="cH2"></div><canvas id="cP2"></canvas></div>
+    <div class="plotcard step2"><div class="ph" id="cH3"></div><canvas id="cP3"></canvas>
+      <div class="axrow"><span>x-Achse</span><span class="seg" id="cAx"><button data-v="k" class="sel">passt sich an k an</button><button data-v="fest" title="gleiche Achse für jedes k, zum Vergleichen">fest 0 bis 60</button></span></div>
+    </div>
+  </div>
+</section>
+
 <script src="katex/katex.min.js"></script>
-<script src="js/lib.js?v=20261219o"></script>
-<script src="js/snv.js?v=20261219o"></script>
-<script src="js/ki.js?v=20261219o"></script>
-<script src="js/gauss.js?v=20261219o"></script>
+<script src="js/lib.js?v=20261219w"></script>
+<script src="js/snv.js?v=20261219w"></script>
+<script src="js/ki.js?v=20261219w"></script>
+<script src="js/gauss.js?v=20261219w"></script>
+<script src="js/chi.js?v=20261219w"></script>
 </body>
 </html>
