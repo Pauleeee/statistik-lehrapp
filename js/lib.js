@@ -197,7 +197,10 @@ function seg(id, onChange){ const btns=$$('#'+id+' button');
 function sw(id, onChange){ const el=$(id); el.addEventListener('change',()=>onChange(el.checked)); return el.checked; }
 
 /* Regler, der bei typischen Werten einrastet. stufen: [[Wert in Promille, Anzahl Stellungen], …], rast: Werte mit Marke unter dem Regler */
-const NIVEAU = [...range(500,880,20).map(v=>[v,1]),[900,7],[910,2],[920,2],[930,2],[940,2],[950,7],[960,2],[970,2],[980,2],[990,7],...range(991,998,1).map(v=>[v,1]),[999,7]];   // Stellungen für das Konfidenzniveau: 50 bis 99,9 %
+const SIGMA1 = 682.689492137;   // Ein-Sigma-Bereich: P(−1 ≤ Z ≤ 1) = 68,27 %, also z_{1−α/2} = 1
+/* Prozentzahl mit so vielen Nachkommastellen wie nötig (95 %, 99,9 %, 68,27 %) */
+const proz = x => { const p=100*x, d=[0,1].find(d=>Math.abs(+p.toFixed(d)-p)<1e-6)??2; return de(p,d); };
+const NIVEAU = [...range(500,660,20).map(v=>[v,1]),[SIGMA1,6],...range(700,880,20).map(v=>[v,1]),[900,7],[910,2],[920,2],[930,2],[940,2],[950,7],[960,2],[970,2],[980,2],[990,7],...range(991,998,1).map(v=>[v,1]),[999,7]];   // Stellungen für das Konfidenzniveau: 50 bis 99,9 %
 function rastRegler(id, box, stufen, rast, start, onWert){
   const el=$(id), stell=stufen.flatMap(([v,k])=>Array(k).fill(v)), alle=stufen.map(x=>x[0]); let wert=start;
   const mitte=v=>Math.floor((stell.indexOf(v)+stell.lastIndexOf(v))/2), setze=v=>{ wert=v; el.value=mitte(v); onWert(v); };
@@ -205,7 +208,7 @@ function rastRegler(id, box, stufen, rast, start, onWert){
   el.oninput=()=>{ wert=stell[+el.value]; onWert(wert); };
   el.onchange=()=>setze(stell[+el.value]);   // beim Loslassen genau auf die Marke
   el.onkeydown=ev=>{ const r={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[ev.key]; if(!r) return; ev.preventDefault(); const v=alle[alle.indexOf(wert)+r]; if(v) setze(v); };   // Pfeiltasten: nächster Wert
-  $(box).innerHTML=rast.map(v=>`<button type="button" data-v="${v}" style="left:calc(8px + (100% - 16px)*${(mitte(v)/(stell.length-1)).toFixed(4)})">${de(v/10,v%10?1:0)}</button>`).join('');
+  $(box).innerHTML=rast.map(v=>`<button type="button" data-v="${v}" style="left:calc(8px + (100% - 16px)*${(mitte(v)/(stell.length-1)).toFixed(4)})">${proz(v/1000)}</button>`).join('');
   $$('#'+box+' button').forEach(b=>b.onclick=()=>setze(+b.dataset.v));
 }
 

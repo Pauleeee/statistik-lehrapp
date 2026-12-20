@@ -16,7 +16,7 @@
   const factor = () => { const k=S.meth+S.lvl+'/'+S.n; if(k!==fKey){ fKey=k; fWert=S.meth==='st' ? tInv(q(), S.n-1) : normInv(q()); } return fWert; };
   const half = d => factor()*(S.meth==='sigma' ? sd() : d.s)/Math.sqrt(S.n);
   const qTxt = () => texNum(q(), Math.max(2,String(+q().toFixed(4)).length-2));   // 0,95 · 0,975 · 0,9995
-  const lvTxt = () => pct(S.lvl, Math.round(S.lvl*1000)%10 ? 1 : 0);
+  const lvTxt = () => proz(S.lvl)+' %';
   const zTex = () => `z_{${qTxt()}}`, tTex = () => `t_{${S.n-1};\\,${qTxt()}}`;
   // Einheitlich gerundet: Messwerte K() Stellen je Verteilung (ml und min 2, € und mAh 0), kritische Werte z und t KV = 4.
   // Grenzen und Breiten entstehen aus den gerundeten Zahlen, damit Plot, Spalte und Rechnung genau übereinstimmen.
@@ -79,7 +79,7 @@
         c.strokeStyle=C.muted; c.lineWidth=1.5; c.setLineDash([4,4]); c.beginPath(); c.moveTo(P2.x0+10,y+17); c.lineTo(P2.x0+30,y+17); c.stroke(); c.setLineDash([]);
         const auss=`außerhalb ±${krit(zk)}`;   // im Zoom mit den Flächen in den Rändern
         P2.label('t-Verteilung'+(S.zoom?`: ${pct(2*(1-tCdf(zk,S.n-1)))} ${auss}`:''),P2.x0+36,y+4,{col:S.zoom?'#b34a33':TEAL,align:'left',w:S.zoom?600:400})
-          .label('Normalverteilung'+(S.zoom?`: ${pct(1-S.lvl)} ${auss}`:''),P2.x0+36,y+21,{col:S.zoom?'#64748b':C.muted,align:'left',w:S.zoom?600:400}); }
+          .label('Normalverteilung'+(S.zoom?`: ${proz(1-S.lvl)} % ${auss}`:''),P2.x0+36,y+21,{col:S.zoom?'#64748b':C.muted,align:'left',w:S.zoom?600:400}); }
       if(S.zoom) P2.text(`Höhe ${de(.44/ym,0)}-fach`,P2.x1-8,P2.y1+16,{align:'right',col:C.muted});
       const bw=9, st={}, b=x=>Math.round((P2.X(x)-P2.X(0))/bw), reihe=sel?[sel,...vis.filter(x=>x!==sel)]:[];   // Punkte stapeln, die gewählte Stichprobe zuunterst
       reihe.forEach(x=>{ const z=score(x), rand=Math.abs(z)>w?Math.sign(z):0, k=rand?'r'+rand:b(z); st[k]=(st[k]||0)+1; dots.push({d:x,rand,i:st[k]-1,X:rand?(rand>0?P2.x1-8:P2.x0+8):x===sel?P2.X(z):P2.X(0)+b(z)*bw}); });
@@ -181,9 +181,9 @@
   $('kAxIn').onclick=()=>zoomAxis(1/2); $('kAxOut').onclick=()=>zoomAxis(2); $('kAxStd').onclick=()=>{ S.ax=null; draw(); };
   $('kN').oninput=e=>{ S.n=+e.target.value; reset(); };
 
-  /* Niveau-Regler, rastet bei 90, 95, 99 und 99,9 % ein */
+  /* Niveau-Regler, rastet bei 68,27 % (Ein-Sigma-Bereich), 90, 95, 99 und 99,9 % ein */
   rastRegler('kLvl','kRast',NIVEAU,
-    [900,950,990,999],950,v=>{ S.lvl=v/1000; draw(); });
+    [SIGMA1,900,950,990,999],950,v=>{ S.lvl=v/1000; draw(); });
   $$('#kMeth button').forEach(b=>b.onclick=()=>{ $$('#kMeth button').forEach(x=>x.classList.toggle('sel',x===b)); S.meth=b.dataset.v; draw(); });
   sw('kHide',v=>{ S.hide=v; draw(); }); sw('kSort',v=>{ S.sort=v; draw(); });
   $('k1').onclick=()=>add(1); $('k20').onclick=()=>add(20); $('k100').onclick=()=>add(100); $('k500').onclick=()=>add(500); $('k1000').onclick=()=>add(1000);

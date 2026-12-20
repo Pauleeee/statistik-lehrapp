@@ -13,7 +13,7 @@
   const xdec = () => (D().nk??2)-1;   // info() rechnet dec+1
 
   /* Bereich −z_{1−α/2} bis z_{1−α/2} in Plot 3 (zuschaltbar, Überleitung zum Konfidenzintervall); bei „s geschätzt“ das t-Quantil */
-  const lvTxt=()=>`${de(100*S.lvl,Number.isInteger(+(100*S.lvl).toFixed(6))?0:1)} %`;
+  const lvTxt=()=>proz(S.lvl)+' %';
   let gMerk=['',0]; const grenze=()=>{ const k=[S.est,S.lvl,S.n].join(); if(gMerk[0]!==k) gMerk=[k,S.est?tInv((1+S.lvl)/2,S.n-1):normInv((1+S.lvl)/2)]; return gMerk[1]; };
   /* Skalierung der Histogramme: Solange wenige Stichproben da sind, hat jeder Stein 1/10 der Kurvenhöhe und der Stapel wächst
      unter die Kurve; ab dann ist es ein gewöhnliches Dichte-Histogramm (Fläche 1). Der Übergang ist stufenlos.
@@ -276,7 +276,7 @@
     const used=S.exps.map(x=>x.col), col=C.exp.find(c=>!used.includes(c))||C.exp[0];
     S.exps.push({n:S.n, xb:S.xb.slice(), sb:S.sb.slice(), col}); draw(); };
   sw('sBer',v=>{ S.ber=v; $('sBerR').hidden=!v; if(v&&S.chi) wende(); draw(); });
-  rastRegler('sLvl','sRast',NIVEAU,[900,950,990,999],950,v=>{ S.lvl=v/1000; $('sLv').textContent=lvTxt(); draw(); }); $('sLv').textContent=lvTxt();
+  rastRegler('sLvl','sRast',NIVEAU,[SIGMA1,900,950,990,999],950,v=>{ S.lvl=v/1000; $('sLv').textContent=lvTxt(); draw(); }); $('sLv').textContent=lvTxt();
   seg('sEst',v=>{ S.est=v==='s'; $('sBerT').innerHTML=tex(S.est?'\\pm t_{n-1;\\,1-\\alpha/2}':'\\pm z_{1-\\alpha/2}'); draw(); });
   addEventListener('keydown',ev=>{ if(ev.key==='Escape'&&T.seite){ zu(); tabelle(); } });
   redraws.snv=draw;
