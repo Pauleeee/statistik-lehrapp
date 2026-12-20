@@ -128,6 +128,12 @@ input.bad,input.bad:focus{border-color:#b34a33}
 .step2::before{content:"↓";top:-22px;left:50%;transform:translateX(-50%);padding:5px 9px;font-size:16px}
 .step3::before{content:"→";left:-27px;top:50%;padding:5px 9px;font-size:16px}
 .ph-t b{white-space:nowrap}
+/* ③ lässt sich umdrehen (Rückseite: Chi-Quadrat). Dort kein Pfeil von ②, weil χ² aus den Einzelwerten entsteht */
+#sEstRow{min-height:43px}
+#sFlip{border-color:var(--accent);color:var(--accent-dk);white-space:nowrap}
+.step3.chi #sEstRow>span{display:none}
+.step3.chi::before,.step3.dreht::before{display:none}
+.step3.dreht{z-index:3;pointer-events:none;box-shadow:0 14px 34px rgba(38,35,63,.18)}
 @media (max-width:1250px){.step2 .ph-m{font-size:12px}#snv .gross .katex{font-size:15.5px}#snv.pane.active{grid-template-columns:218px 1fr}#snv .main{padding-left:20px;padding-right:20px}}
 @media (max-width:900px){.step2::before,.step3::before{display:none}}
 

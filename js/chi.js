@@ -6,7 +6,6 @@
   const S={ k:3, v:[], x:[], sel:null, fresh:0, auf:null, raf:0, timer:0, langsam:true, andere:false, ax:'k', bins:40 };   // v: gezogene z-Werte je Ziehung, x: ihre Quadratsummen, auf: so viele Quadrate liegen schon (nur während der Animation)
   const P1=new Plot($('cP1'),190), P2=new Plot($('cP2'),84), P3=new Plot($('cP3'),280), TOP={t:10};
   const ROT='#c9614a', VIO='#3a3760', NMAX=10, KMAX=30, ANDERE=[1,2,3,5,10,20], FARBE=[...C.exp,'#45697a'];
-  const chiPdf=(x,k)=>x<=0?0:Math.exp((k/2-1)*Math.log(x)-x/2-k/2*Math.LN2-lgamma(k/2));
   const quad=v=>v.reduce((s,z)=>s+z*z,0);
   const zeigt=()=>S.sel!==null?S.sel:S.x.length?S.x.length-1:null;   // Nummer der gezeigten Ziehung
   let B=null, maus=null;   // B: Histogramm, wie es gerade gezeichnet ist; maus: Balken unter dem Zeiger
@@ -51,7 +50,7 @@
 
     /* ③ Histogramm der Summen und Dichte der χ²-Verteilung */
     const x=S.auf===null?S.x:S.x.slice(0,-1), N=x.length, h=histo(x,...xl,S.bins), bw=h.bw, pdf=t=>chiPdf(Math.max(t,1e-9),k);
-    const spitze=q=>q===1?(2*normCdf(Math.sqrt(bw))-1)/bw:chiPdf(Math.max(q-2,1e-9),q);   // k = 1: Die Dichte wächst bei 0 über alle Grenzen, also Höhe des ersten Balkens
+    const spitze=q=>chiSpitze(q,bw);
     const Nh=Math.max(N,10/(spitze(k)*bw)), glocke=N>=Nh, mit=S.andere?ANDERE.filter(q=>q!==k):[];
     const ymax=Math.max(spitze(k)*1.15,Math.max(...h.counts)/(Nh*bw)*1.05,...(S.andere?[.5]:[]));
     $('cH3').innerHTML=`<div class="ph-t"><span class="no">3</span><span><b>Chi-Quadrat-Verteilung</b> mit ${tex('k='+k)} Freiheitsgrad${k>1?'en':''}</span><span class="ph-m">${de(N,0)} Ziehung${N===1?'':'en'}</span></div>`;

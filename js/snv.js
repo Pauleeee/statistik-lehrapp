@@ -1,9 +1,10 @@
 /* =====================================================================
-   Reiter „Standardnormalverteilung“: Stichprobenmittel aus beliebiger
-   Grundverteilung → Normalverteilung → standardisiert 𝒩(0, 1)
+   Reiter „Stichprobenverteilungen“ (#snv): Stichprobenmittel aus beliebiger
+   Grundverteilung → Normalverteilung → standardisiert 𝒩(0, 1);
+   Plot 3 lässt sich umdrehen, hinten steht Σ(Xᵢ−X̄)²/σ² → χ² mit n−1
    ===================================================================== */
 (function(){
-  const S = { dist:'normal', p:{}, n:5, xb:[], v:[], sel:null, last:null, exps:[], sb:[], est:false, anim:true, fresh:0, phase:0, raf:0,   // fresh: so viele Stichproben kamen beim letzten Klick dazu (rot)
+  const S = { dist:'normal', p:{}, n:5, xb:[], v:[], sel:null, last:null, exps:[], sb:[], est:false, chi:false, anim:true, fresh:0, phase:0, raf:0,   // fresh: so viele Stichproben kamen beim letzten Klick dazu (rot)
        // phase (nur im Flug): 1 = neueste fehlt noch in Plot 2 und 3, 2 = nur noch in Plot 3
      ax:'base', own:null, bins:40, timer:null };
   const P1=new Plot($('sP1'),222), P2=new Plot($('sP2'),290), P3=new Plot($('sP3'),290), TOP={t:10}, TCOL='#3a3760', NEU='#c9614a';   // Überschriften stehen als HTML über den Plots (head)
@@ -37,7 +38,7 @@
   const NMAX=20;
   function werte(k){
     const el=$('sWerte'), L=zeigt(), sp=Math.max(3,Math.min(10,Math.floor(el.clientWidth/60))), viel=S.n>NMAX;
-    el.innerHTML=`<div class="werte-k"><span>${L?.aus?'Ausgewählte':'Letzte'} Stichprobe${L?` in ${D().unit}`:''}${L?.aus?' <button type="button" title="zurück zur neuesten Stichprobe" aria-label="Auswahl aufheben">×</button>':''}</span>${L?`<b${L.aus?' class="aus"':''}>${tex('\\bar{x}')} = ${de(L.m,k)}</b>`:''}</div>
+    el.innerHTML=`<div class="werte-k"><span>${L?.aus?'Ausgewählte':'Letzte'} Stichprobe${L?` in ${D().ul||D().unit}`:''}${L?.aus?' <button type="button" title="zurück zur neuesten Stichprobe" aria-label="Auswahl aufheben">×</button>':''}</span>${L?`<b${L.aus?' class="aus"':''}>${tex('\\bar{x}')} = ${de(L.m,k)}</b>`:''}</div>
       <div class="werte-t" style="grid-template-columns:repeat(${sp},1fr);height:${Math.ceil(NMAX/sp)*21+1}px">${viel?`<span class="werte-h">Einzelwerte erscheinen bis n = ${NMAX}</span>`:(L?L.vals:Array(S.n).fill(null)).map(v=>`<span>${v===null?'–':de(v,k)}</span>`).join('')}</div>`;
     const x=el.querySelector('button'); if(x) x.onclick=()=>{ S.sel=null; draw(); };
   }
@@ -82,7 +83,7 @@
     const eh = S.exps.map(x=>({x, h:histo(x.xb, xl[0], xl[1], S.bins), ne:nEff(x.xb.length,th(m,x.n),hs.bw)}));
     eh.forEach(({x,h,ne})=>{ ymax=Math.max(ymax, Math.max(...h.counts)/(ne*h.bw)); ymax=Math.max(ymax,th(m,x.n)); });
     if(!ymax) ymax=th(m,S.n);
-    P2.begin(xl,[0,ymax*1.12],TOP).frame({xlabel:'\\mbar{x} in '+d.unit, ylabel:bell?'Dichte':'Anzahl', yticks:false});
+    P2.begin(xl,[0,ymax*1.12],TOP).frame({xlabel:'\\mbar{x} in '+(d.ul||d.unit), ylabel:bell?'Dichte':'Anzahl', yticks:false});
     head(2,`Mittelwerte</b> ${tex('\\overline{X}=\\frac{1}{n}\\sum_{i=1}^{n}X_i',1)}<b>`,`${de(N,0)} Stichpr.`,'');
     P2.clip();
     if(N) P2.bricks(hs,N2,S.phase===1?[]:xb2.slice(N-S.fresh),'#7d9cab',NEU);
@@ -95,6 +96,7 @@
 
     if(N) P2.label(S.fresh>1?`■ neueste ${S.fresh}`:'■ neueste', P2.x1-6, P2.y1+14, {size:11.5,col:'#b34a33',align:'right'});
 
+    if(S.chi) return paintChi(m,s,e,dec,bell,leer);
     /* --- Plot 3: standardisiert, mit σ (→ z) oder mit dem s der jeweiligen Stichprobe (→ t) --- */
     const zl=[-4.5,4.5], zb=Math.max(10,Math.round(S.bins*0.6)), est=S.est, mid=()=>(P3.x0+P3.x1)/2;
     head(3, (est?'Mit s standardisiert':'Standardisiert')+`</b> ${tex(est?'t=\\frac{\\overline{X}-\\mu}{s/\\sqrt{n}}':'z=\\frac{\\overline{X}-\\mu}{\\sigma/\\sqrt{n}}',1)}<b>`,'','');
@@ -123,6 +125,27 @@
     info(m,s,e,zs,dec);
   }
 
+  /* --- Plot 3, Rückseite: Σ(xᵢ−x̄)²/σ² je Stichprobe, bei normalverteilten Daten χ² mit n−1 Freiheitsgraden --- */
+  function paintChi(m,s,e,dec,bell,leer){
+    const k=S.n-1, ex=S.exps.filter(x=>x.n>1), kmax=Math.max(k,1,...ex.map(x=>x.n-1)), xl=[0,Math.ceil(kmax+4.2*Math.sqrt(2*kmax)+3)], nb=Math.max(10,Math.round(S.bins*0.6));   // Achse hängt nur von n ab
+    head(3,`Chi-Quadrat</b> ${tex('\\chi^2=\\sum_{i=1}^{n}\\frac{(X_i-\\overline{X})^2}{\\sigma^2}',1)}<b>`,'','');
+    if(k<1){ P3.begin(xl,[0,1],TOP).frame({xlabel:'\\m{χ}^{2}',yticks:false}); const x=(P3.x0+P3.x1)/2, o={align:'center',size:14,w:600,col:C.crit};
+      P3.text('Eine einzige Beobachtung',x,P3.y1+60,o).text('streut nicht um ihr x̄: n ≥ 2 wählen',x,P3.y1+80,o); return info(m,s,e,[],dec); }
+    const quad=(sb,n)=>sb.map(v=>(n-1)*v*v/(s*s)), qs=quad(S.phase?S.sb.slice(0,-1):S.sb,S.n), M=qs.length, h=histo(qs,...xl,nb), bw=h.bw;
+    const ne=(N,q)=>nEff(N,chiSpitze(q,bw),bw), N3=ne(M,k), pdf=q=>x=>chiPdf(Math.max(x,1e-9),q);
+    let ymax=Math.max(chiSpitze(k,bw)*1.1,Math.max(...h.counts)/(N3*bw));
+    const eq=ex.map(x=>{ const g=histo(quad(x.sb,x.n),...xl,nb), N=ne(x.sb.length,x.n-1); ymax=Math.max(ymax,chiSpitze(x.n-1,bw),Math.max(...g.counts)/(N*bw)); return {x,g,N}; });
+    P3.begin(xl,[0,ymax*1.12],TOP).frame({xlabel:'\\m{χ}^{2}',ylabel:bell?'Dichte':'Anzahl',yticks:false}); P3.clip();
+    if(M) P3.bricks(h,N3,S.phase?[]:qs.slice(M-S.fresh),'#7d9cab',NEU);
+    balken[3]={P:P3,h,N:N3,werte:qs}; umriss(3);
+    eq.forEach(({x,g,N})=>{ P3.steps(g.edges,g.counts,N,x.col,2); if(x.sb.length>=KURVE_AB) P3.curve(pdf(x.n-1),x.col,1.4,[5,4],900); });
+    if(bell) P3.curve(pdf(k),C.h0,2.2,null,900);
+    P3.unclip(); if(!M&&!eq.length) leer(P3);
+    if(bell) P3.label(`— \\m{χ}^{2}_{${k}}`,P3.x1-10,P3.y1+22,{size:15,col:C.h0,align:'right'});
+    const aus=qs.filter(q=>q>=xl[1]).length; if(aus) P3.text(aus===1?'1 Wert außerhalb':`${aus} Werte außerhalb`,P3.x1-6,P3.y1+(bell?42:14),{size:11.5,col:C.crit,align:'right'});
+    info(m,s,e,qs,dec);
+  }
+
   /* x-Achse von Plot 2: „wie oben“, „herangezoomt“ oder eigene Grenzen (von/bis) */
   function axisUI(xl){
     $$('#sAx button').forEach(b=>b.classList.toggle('sel',b.dataset.v===S.ax));
@@ -148,7 +171,9 @@
       <div class="info-card"><div class="info-card-title"><span class="no">1</span>Grundverteilung</div>${tab(['Stichprobe','wahr'],[[X('Mittelwert')+tex('\\bar{x}')+' / '+tex('\\mu'),w(L?L.m:NaN,dec+1),w(m,dec+1)],[X(NV)+tex('s^2')+' / '+tex('\\sigma^2'),w2(sq(ls)),w2(sq(s))],[X(NS)+tex('s')+' / '+tex('\\sigma'),w(ls,dec+1),w(s,dec+1)]])}</div>
       <div class="info-card"><div class="info-card-title"><span class="no">2</span>Mittelwerte ${tex('\\overline{X}')} (${tex('n='+S.n)})</div>${tab(['simuliert','Theorie'],[
           ['Mittelwert der '+XQ,w(mx,dec+1),w(m,dec+1)],[`${NV} der ${XQ}`,w2(sq(sx)),w2(sq(e))],[`${NS} der ${XQ}`,w(sx,dec+1),w(e,dec+1)]])}</div>
-      ${est ? `<div class="info-card"><div class="info-card-title"><span class="no">3</span>Mit ${tex('s')} standardisiert: ${tex('t')}</div>${tab(['simuliert',tex(`t_{${Math.max(v,0)}}`),tex('\\mathcal{N}(0,1)')],[
+      ${S.chi ? `<div class="info-card"><div class="info-card-title"><span class="no">3</span>Chi-Quadrat: ${tex('\\chi^2')}</div>${tab(['simuliert',v>0?tex(`\\chi^2_{${v}}`):'Theorie'],[
+          ['Freiheitsgrade '+tex('n-1'),'',v>0?v:'–'],['Mittelwert der '+tex('\\chi^2'),de(mean(zs),2),v>0?v:'–'],[NV,de(sq(sdev(zs)),2),v>0?2*v:'–'],[NS,de(sdev(zs),2),v>0?de(Math.sqrt(2*v),2):'–']])}</div>`
+        : est ? `<div class="info-card"><div class="info-card-title"><span class="no">3</span>Mit ${tex('s')} standardisiert: ${tex('t')}</div>${tab(['simuliert',tex(`t_{${Math.max(v,0)}}`),tex('\\mathcal{N}(0,1)')],[
           ['Mittelwert der '+tex('t'),de(mean(fin),2),v>1?'0':'–','0'],[`${NV} ${s2('t')}`,de(sq(sdev(fin)),2),inf(tv),'1'],[`${NS} ${s1('t')}`,de(sdev(fin),2),inf(Math.sqrt(tv)),'1'],['Anteil '+ab('t'),pct(inside),pct(th95),'95 %']])}</div>`
         : `<div class="info-card"><div class="info-card-title"><span class="no">3</span>Standardisiert: ${tex('z')}</div>${tab(['simuliert','Theorie'],[
           ['Mittelwert der '+tex('z'),de(mean(zs),2),'0'],[`${NV} ${s2('z')}`,de(sq(sdev(zs)),2),'1'],[`${NS} ${s1('z')}`,de(sdev(zs),2),'1'],['Anteil '+ab('z'),pct(inside),'95 %']])}</div>`}`;
@@ -169,7 +194,8 @@
     const steps=[ [250,()=>dots.forEach(p=>ball(p[0],p[1],5))],
       [550,t=>dots.forEach(p=>ball(mix(p[0],A[0],ease(t)),mix(p[1],A[1],ease(t)),5+2*t))],
       [600,t=>B2&&ball(mix(A[0],B2[0],t*t),mix(A[1],B2[1],t*t),8)],
-      [700,t=>B2&&C3&&ball(mix(B2[0],C3[0],ease(t)),mix(B2[1],C3[1],ease(t))-60*Math.sin(Math.PI*t),8)] ];
+      S.chi ? [800,t=>C3&&dots.forEach(p=>ball(mix(p[0],C3[0],ease(t)),mix(p[1],C3[1],ease(t)),6))]   // χ² entsteht aus den Einzelwerten, nicht aus X̄
+      : [700,t=>B2&&C3&&ball(mix(B2[0],C3[0],ease(t)),mix(B2[1],C3[1],ease(t))-60*Math.sin(Math.PI*t),8)] ];
     let k=0, t0=null;
     const frame=now=>{ if(t0===null) t0=now; let t=(now-t0)/steps[k][0];
       if(t>=1){ k++; t0=now; t=0; if(k===3){ S.phase=2; draw(); } if(k===4){ cancelFly(); draw(); return; } }
@@ -178,11 +204,24 @@
   }
   const still=matchMedia('(prefers-reduced-motion: reduce)'), animOn=()=>S.anim&&!still.matches;
 
+  /* Plot 3 wie eine Karte umdrehen: bis zur Kante drehen, neu zeichnen, von der anderen Seite aufdrehen */
+  const karte=P3.cv.parentElement; let dreh=null;
+  function seite(){ S.chi=!S.chi; karte.classList.toggle('chi',S.chi); knopf(); draw(); }
+  function knopf(){ $('sFlip').innerHTML='↻ zu '+tex(S.chi?(S.est?'t':'z'):'\\chi^2'); }
+  function wende(){
+    if(dreh) return; if(S.raf){ cancelFly(); draw(); } maus=null; if(still.matches) return seite();
+    const r=S.chi?-1:1, g=a=>({transform:`perspective(1400px) rotateY(${a*r}deg)`}); karte.classList.add('dreht');
+    const a=dreh=karte.animate([g(0),g(90)],{duration:380,easing:'ease-in',fill:'forwards'});
+    a.onfinish=()=>{ seite(); dreh=karte.animate([g(-90),g(0)],{duration:620,easing:'cubic-bezier(.2,.9,.3,1.25)'}); a.cancel();   // schwingt am Ende leicht nach
+      dreh.onfinish=()=>{ dreh=null; karte.classList.remove('dreht'); }; };
+  }
+  $('sFlip').onclick=wende; knopf();
+
   function pull(k){ S.fresh=k; S.sel=null; const d=D(); for(let i=0;i<k;i++){ const vals=Array.from({length:S.n},()=>d.sample(S.p)), m=mean(vals); S.xb.push(m); S.v.push(vals); S.sb.push(sdev(vals)); S.last={vals,m}; } }
   function add(k){ cancelFly(); pull(k); draw(); }
   function stop(){ clearInterval(S.timer); S.timer=null; $('sPlay').textContent='▶ Abspielen'; }
   function play(){ if(S.timer) return stop(); $('sPlay').textContent='■ Stopp';
-    S.timer=setInterval(()=>{ if(S.raf) return; if(animOn()&&S.xb.length<5) return fly();   // die ersten fünf in Ruhe, dann schnell
+    S.timer=setInterval(()=>{ if(S.raf||dreh) return; if(animOn()&&S.xb.length<5) return fly();   // die ersten fünf in Ruhe, dann schnell
       add(S.xb.length<30?1:S.xb.length<200?5:20); if(S.xb.length>=3000) stop(); },110); }
   const reset=(all)=>{ stop(); cancelFly(); S.xb=[]; S.sb=[]; S.v=[]; S.sel=null; maus=null; S.last=null; if(all) S.exps=[]; draw(); };
 
@@ -204,7 +243,7 @@
   ['sAxA','sAxB'].forEach(id=>{ $(id).oninput=readAxis; $(id).onblur=()=>draw(); });
   $('sN').oninput=e=>{ S.n=+e.target.value; reset(false); };
   $('sBins').oninput=e=>{ S.bins=Math.max(5,Math.min(200,+e.target.value||40)); draw(); };
-  $('s1').onclick=()=>animOn()?fly():add(1); sw('sAnim',v=>{ S.anim=v; }); $('s10').onclick=()=>add(10); $('s500').onclick=()=>add(500);
+  $('s1').onclick=()=>animOn()&&!dreh?fly():add(1); sw('sAnim',v=>{ S.anim=v; }); $('s10').onclick=()=>add(10); $('s500').onclick=()=>add(500);
   $('sPlay').onclick=play; $('sReset').onclick=()=>reset(false);
   $('sSave').onclick=()=>{ if(!S.xb.length) return; if(S.exps.length>=5) S.exps.shift();
     const used=S.exps.map(x=>x.col), col=C.exp.find(c=>!used.includes(c))||C.exp[0];

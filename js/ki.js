@@ -8,7 +8,7 @@
   const P1=new Plot($('kP1'),140), P2=new Plot($('kP2'),140), P3=new Plot($('kP3'),300), TEAL='#45697a', R=84;   // R: rechter Rand, Platz für die Breiten in ③; überall gleich, damit ① und ③ übereinander passen
   // x-Achse je Grundverteilung bewusst fest: kein Regler und keine Stichprobe verschiebt sie, so sieht man die Wirkung von n, μ und σ.
   // Nur von Hand änderbar (S.ax): Felder von/bis, Knöpfe enger/weiter, Standard; andere Verteilung → wieder Standard
-  const AX = { normal:[980,1020], exp:[-5,25], unif:[-5,35], bimod:[30,110], logn:[-4000,14000], batt:[1600,3100] };
+  const AX = { normal:[7,23], fuell:[980,1020], exp:[-5,25], unif:[-5,35], bimod:[30,110], logn:[-4000,14000], batt:[1600,3100] };
   const D = () => DISTS[S.dist];
   const mu = () => D().mean(S.p), sd = () => D().sd(S.p), se = () => sd()/Math.sqrt(S.n);
   const q = () => 1-(1-S.lvl)/2;
@@ -113,7 +113,7 @@
     const widths=S.list.map(x=>2*rh(x)), kv=rows=>`<div class="kv">${rows.map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('')}</div>`, u=' '+d.unit;
     let lo=Infinity, hi=-Infinity; widths.forEach(x=>{ lo=Math.min(lo,x); hi=Math.max(hi,x); });
     $('kInfo').innerHTML=`
-      <div class="info-card"><div class="info-card-title">Trefferquote</div>${kv([['simuliert',N&&!S.hide?`${de(hits,0)} / ${de(N,0)} = ${pct(hits/N)}`:'–'],['Theorie'+(S.dist!=='normal'?' (Daten normalverteilt)':''),lv]])}</div>
+      <div class="info-card"><div class="info-card-title">Trefferquote</div>${kv([['simuliert',N&&!S.hide?`${de(hits,0)} / ${de(N,0)} = ${pct(hits/N)}`:'–'],['Theorie'+(!d.nv?' (Daten normalverteilt)':''),lv]])}</div>
       <div class="info-card"><div class="info-card-title">Faktor</div>${kv([[tex(zTex()),krit(normInv(q()))],[tex(tTex()),krit(tInv(q(),S.n-1))]])}</div>
       <div class="info-card"><div class="info-card-title">Breite der Intervalle</div>${kv([['schmalstes',N?de(lo,K())+u:'–'],['breitestes',N?de(hi,K())+u:'–']])}</div>`;
     $('kIdea').innerHTML=`<span class="tag">DIE IDEE</span> <b>Punkt drinnen heißt: Intervall trifft μ.</b> Das gelingt in ${lv} aller Stichproben.

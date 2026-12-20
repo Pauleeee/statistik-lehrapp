@@ -1,14 +1,14 @@
 /* =====================================================================
    Reiter „Gaußtest“ in vier Schritten (Abspiel-Knopf): Test → Fehler 1. Art → Fehler 2. Art → Power (optional)
-   Je Welt links die Grundgesamtheit mit der letzten Stichprobe (ml), rechts die Teststatistik z bzw. t mit den
-   kritischen Bereichen (so in der Vorlesung; umschaltbar auf x̄ in ml). σ bekannt → Gaußtest, s geschätzt → t-Test.
-   Beispiel: Abfüllmaschine, Sollwert μ₀ = 1000 ml (fest, es kommt nur auf den Abstand μ_A − μ₀ an).
+   Je Welt links die Grundgesamtheit mit der letzten Stichprobe (kWh), rechts die Teststatistik z bzw. t mit den
+   kritischen Bereichen (so in der Vorlesung; umschaltbar auf x̄ in kWh). σ bekannt → Gaußtest, s geschätzt → t-Test.
+   Beispiel: Stromverbrauch eines E-Autos, Herstellerangabe μ₀ = 15 kWh je 100 km (fest, es kommt nur auf den Abstand μ_A − μ₀ an).
    ===================================================================== */
 (function(){
-  const M0=1000, RAND=60;   // bis RAND Versuche einzelne Punkte, darüber Histogramm
+  const M0=15, WEIT=4, NAH=.2, RAND=60;   // μ ist von M0 ± NAH bis M0 ± WEIT einstellbar; bis RAND Versuche einzelne Punkte, darüber Histogramm
   // A, B: je Versuch [e, r, x, m] mit e = (x̄ − μ)/(σ/√n) und r = s/σ; so wandern die Punkte mit, wenn man μ_A verschiebt.
   // x: die Stichprobe selbst, m: ihr Mittel (Abweichungen von μ in Einheiten von σ). sel: bis zu zwei ausgewählte Versuche {sc, nr}
-  const S = { step:1, hA:false, type:'left', t:false, sig:4, n:10, alpha:0.05, muA:995.8, ax:'z', zf:1, A:[], B:[], sel:[], last:null, hi:null, tab:0, fest:false };
+  const S = { step:1, hA:false, type:'right', t:false, sig:1.5, n:10, alpha:0.05, muA:16.6, ax:'z', zf:1, A:[], B:[], sel:[], last:null, hi:null, tab:0, fest:false };
   const PA=new Plot($('gPA'),220), PB=new Plot($('gPB'),220), PC=new Plot($('gPC'),150), QA=new Plot($('gQA'),220), QB=new Plot($('gQB'),220);
   const COL = { alpha:'#c04f39', beta:'#a06a38', ok:'#4f7a8e', power:'#4f7a8e' };   // Fehler warm, richtig blaugrau
   const memo={}, merke=(name,key,f)=>{ if(!memo[name]||memo[name].key!==key) memo[name]={key,v:f()}; return memo[name].v; };
@@ -53,15 +53,15 @@
   function achse(){
     const d=S.step>2?delta():0, c=Math.max(...Object.values(crits()).filter(v=>v!==null).map(v=>Math.abs(v-d/2)));
     if(S.ax==='z'){ const h=Math.max(Math.abs(d)/2+(S.t?4.6:4),Math.min(c+1.2,25+Math.abs(d)/2),S.step>2?0:5)*S.zf; return [d/2-h,d/2+h]; }
-    const m=M0+d*se()/2, h=Math.max(12,Math.abs(d)*se()/2+3.5*se())*S.zf; return [m-h,m+h];
+    const m=M0+d*se()/2, h=Math.max(4.5,Math.abs(d)*se()/2+3.5*se())*S.zf; return [m-h,m+h];
   }
-  function achseG(){ const D=S.step>2?S.muA-M0:0, h=Math.max(20,Math.abs(D)/2+2.5*S.sig); return [M0+D/2-h,M0+D/2+h]; }
+  function achseG(){ const D=S.step>2?S.muA-M0:0, h=Math.max(7.5,Math.abs(D)/2+2.5*S.sig); return [M0+D/2-h,M0+D/2+h]; }
 
   /* ---------- Grundgesamtheit mit der letzten Stichprobe ---------- */
   function gesamt(P, sc){
     const m=sc==='A'?M0:S.muA, pk=normPdf(0,0,S.sig), innen=P.h-44, gw=auswahl(sc), c=P.c;
     const zeigen=gw.length?gw.map(q=>({...probe(sc,q.nr),i:q.i,col:SEL[q.i][1],xcol:SEL[q.i][1],name:`\\mbar{x}_{${SEL[q.i][0]}}`})):S[sc].length?[{...probe(sc),i:0,col:C.h0,xcol:'#8c5a2e',name:'\\mbar{x}'}]:[];
-    const xl=achseG(); P.begin(xl,[0,pk*innen/Math.max(40,innen-60)],{l:10,r:10,t:4,b:40}).frame({yticks:false,xticks:P.cv.clientWidth*10/(xl[1]-xl[0])<40?[M0]:[990,1000,1010],xlabel:'\\m{x} in ml'});
+    const xl=achseG(); P.begin(xl,[0,pk*innen/Math.max(40,innen-60)],{l:10,r:10,t:4,b:40}).frame({yticks:false,xticks:P.cv.clientWidth*3/(xl[1]-xl[0])<40?[M0]:[M0-3,M0,M0+3],xlabel:'\\m{x} in kWh'});
     const eng=P.cv.clientWidth<120; P.text('Grundgesamtheit',P.x0+(eng?1:7),P.y1+17,{col:C.muted,size:eng?9.5:13});
     const f=x=>normPdf(x,m,S.sig); P.clip(); P.fill(f,xl[0],xl[1],'rgba(100,116,139,.16)'); P.curve(f,C.h0,2,null,600);
     zeigen.forEach(pr=>{ c.fillStyle=pr.col; c.globalAlpha=gw.length?.75:.6; pr.x.forEach(v=>{ c.beginPath(); c.arc(P.X(m+S.sig*v),P.y0-6-11*pr.i,4,0,2*Math.PI); c.fill(); }); c.globalAlpha=1; });
@@ -77,7 +77,7 @@
   function welt(P, sc){
     const c=crits(), d=sc==='A'?0:delta(), s=S.ax==='z'?1:se(), m=U(d), mitte=U(0), xl=achse();
     const f0=S.t?x=>tPdf(x,S.n-1):x=>normPdf(x,mitte,s), pdf=sc==='A'?f0:S.t?nct(xl,d):x=>normPdf(x,m,s), peak=normPdf(0,0,s), innen=P.h-44;
-    P.begin(xl,[0,peak*innen/Math.max(40,innen-60)],{l:22,r:22,t:4,b:40}).frame({yticks:false, xlabel:S.ax==='z'?'':'\\mbar{x} in ml'});
+    P.begin(xl,[0,peak*innen/Math.max(40,innen-60)],{l:22,r:22,t:4,b:40}).frame({yticks:false, xlabel:S.ax==='z'?'':'\\mbar{x} in kWh'});
     if(S.ax==='z') P.text(`\\m{${G()}}`,P.x1+8,P.y0+4,{col:C.muted,size:14});   // Name der Achse an ihrem Ende, darunter ist Platz für die kritischen Werte
     const lo=c.lo===null?null:U(c.lo), hi=c.hi===null?null:U(c.hi), ctx=P.c;
     const seg=[]; if(lo!==null) seg.push([xl[0],lo,true,'l']); seg.push([lo??xl[0],hi??xl[1],false,'m']); if(hi!==null) seg.push([hi,xl[1],true,'r']);
@@ -118,13 +118,13 @@
 
     /* Grenzen und Beschriftung der Bereiche */
     flaeche[sc]=[];
-    const name=z=>S.ax==='z'?`${kSym(z)} = ${krit(z)}`:`${zahl(U(z))} ml`, br=t=>rich(ctx,t,0,0,gr,600,null,'left',true);
+    const name=z=>S.ax==='z'?`${kSym(z)} = ${krit(z)}`:`${zahl(U(z))} kWh`, br=t=>rich(ctx,t,0,0,gr,600,null,'left',true);
     const beide=lo!==null&&hi!==null&&lo>=xl[0]&&hi<=xl[1], gr=beide&&P.W<360?11:13.5;
     [[lo,c.lo],[hi,c.hi]].forEach(([x,z])=>{ if(x===null) return; const txt=name(z), w=br(txt);
-      if(x<xl[0]||x>xl[1]){ const li=x<xl[0]; P.text(li?'←  '+txt:txt+'  →',li?4:P.W-(S.ax==='z'?4:80),P.y0+34,{col:C.crit,size:gr,w:600,align:li?'left':'right'}); return; }   // Grenze liegt außerhalb der Achse
+      if(x<xl[0]||x>xl[1]){ const li=x<xl[0]; P.text(li?'←  '+txt:txt+'  →',li?4:P.W-(S.ax==='z'?4:94),P.y0+34,{col:C.crit,size:gr,w:600,align:li?'left':'right'}); return; }   // Grenze liegt außerhalb der Achse
       P.vline(x,C.crit,1.8,[6,4]); flaeche[sc].push([P.X(x),z<0?-1:1]);
       let X=P.X(x); if(beide){ const mi=(P.X(lo)+P.X(hi))/2; X=z<0?Math.min(X,mi-w/2-6):Math.max(X,mi+w/2+6); }   // zweiseitig: nach außen rücken, damit sich die Beschriftungen nicht überlappen
-      P.text(txt,Math.max(w/2+2,Math.min(P.W-w/2-(S.ax==='z'?2:85),X)),P.y0+34,{col:C.crit,size:gr,w:600,align:'center'}); });
+      P.text(txt,Math.max(w/2+2,Math.min(P.W-w/2-(S.ax==='z'?2:98),X)),P.y0+34,{col:C.crit,size:gr,w:600,align:'center'}); });
     const pw=S.step>2?power():0, A=S.type==='two'?`\\m{α}/2 = ${pct(S.alpha/2,S.alpha<.01?2:1)}`:`\\m{α} = ${pct(S.alpha,1)}`, B=`\\m{β} = ${pct(1-pw,1)}`, OK=pct(1-S.alpha,1);
     const kurz=hid?{ power:'richtig', beta:'Fehler 2. Art' }:{ alpha:A, ok:OK, power:pct(pw,1), beta:B };
     const text=hid?kurz:{ alpha:S.step>1&&S.type!=='two'?'Fehler 1. Art: '+A:A, ok:S.step>1?'richtig: '+OK:'1 − \\m{α} = '+OK, power:`richtig${S.step>3?' (Power)':''}: ${pct(pw,1)}`, beta:'Fehler 2. Art: '+B };
@@ -157,11 +157,11 @@
     $$('#gSteps button').forEach(x=>x.classList.toggle('sel',+x.dataset.v===S.step));
     $('gPlay').textContent = lauf ? '❚❚ Anhalten' : !gespielt ? '▶ Abspielen' : S.step===3&&!S.hA ? '▶ Weiter: Auflösung' : S.step<4 ? `▶ Weiter: ${NAMEN[S.step+1]}` : '▶ Von vorn';
     $$('#gAx button').forEach(x=>x.classList.toggle('sel',x.dataset.v===S.ax)); $('gAxStd').disabled=S.zf===1;
-    $('gAxMl').disabled=S.t; $('gAxMl').title=S.t?'Beim t-Test hängt die Grenze in ml von s ab und ist in jeder Stichprobe anders':'';
-    $('gH1').innerHTML=`<b>${tex('H_0')} stimmt:</b> ${tex(`\\mu=\\mu_0=${texNum(M0,0)}\\text{ ml}`)} <span class="leise">Maschine richtig eingestellt</span>`;
+    $('gAxX').disabled=S.t; $('gAxX').title=S.t?'Beim t-Test hängt die Grenze in kWh von s ab und ist in jeder Stichprobe anders':'';
+    $('gH1').innerHTML=`<b>${tex('H_0')} stimmt:</b> ${tex(`\\mu=\\mu_0=${texNum(M0,0)}\\text{ kWh}`)} <span class="leise">je 100 km, Herstellerangabe stimmt</span>`;
     gesamt(QA,'A'); welt(PA,'A');
     if(S.step>2){
-      $('gH2').innerHTML=`<b>${tex('H_0')} stimmt nicht:</b> ${tex(`\\mu${S.type==='left'?'<':S.type==='right'?'>':'\\ne'}\\mu_0`)} <span class="leise">Maschine füllt zu ${S.muA<M0?'wenig':'viel'} ab</span>`;
+      $('gH2').innerHTML=`<b>${tex('H_0')} stimmt nicht:</b> ${tex(`\\mu${S.type==='left'?'<':S.type==='right'?'>':'\\ne'}\\mu_0`)} <span class="leise">Auto verbraucht ${S.muA<M0?'weniger':'mehr'} als angegeben</span>`;
       gesamt(QB,'B'); welt(PB,'B');
     }
     if(S.step>1) tafel();
@@ -183,24 +183,24 @@
   function regel(){
     const g0=G(), q=S.t?`t_{n-1;\\,${sym()}}`:`z_{${sym()}}`, kr=texNum(zk(),4), g=v=>texNum(M0+v*se(),2), zei=S.type==='left'?'<':'>';
     const bed=S.type==='two'?`|${g0}|>${q}=${kr}`:S.type==='left'?`${g0}<-${q}=-${kr}`:`${g0}>${q}=${kr}`;
-    const ml=S.type==='two'?`${tex('\\bar{x}<'+g(-zk()))} oder ${tex('\\bar{x}>'+g(zk())+'\\text{ ml}')}`:tex(`\\bar{x}${zei}${g(S.type==='left'?-zk():zk())}\\text{ ml}`);
+    const ml=S.type==='two'?`${tex('\\bar{x}<'+g(-zk()))} oder ${tex('\\bar{x}>'+g(zk())+'\\text{ kWh}')}`:tex(`\\bar{x}${zei}${g(S.type==='left'?-zk():zk())}\\text{ kWh}`);
     const sc=S.last; let letzter='<span class="leise">Noch kein Test. Mit 1× eine Stichprobe ziehen.</span>';
     if(sc&&(sc==='A'||S.step>2)){ const pr=probe(sc), z=zOf(sc,S[sc][S[sc].length-1]), k=art(sc,z), urteil={alpha:'Fehler 1. Art',beta:'Fehler 2. Art',ok:'richtig',power:'richtig'}[k];
-      letzter=`${tex(`\\bar{x}=${texNum((sc==='A'?M0:S.muA)+pr.m*S.sig,2)}${S.t?'':'\\text{ ml}'}`)}, ${S.t?tex(`s=${texNum(pr.s*S.sig,2)}`)+', ':''}${tex(`${g0}=${texNum(z,2)}`)}<br>${tex('H_0')} ${rej(z)?'ablehnen':'nicht ablehnen'}${S.step>1?`: <b style="color:${COL[k]}">${urteil}</b>`:''}`; }
+      letzter=`${tex(`\\bar{x}=${texNum((sc==='A'?M0:S.muA)+pr.m*S.sig,2)}${S.t?'':'\\text{ kWh}'}`)}, ${S.t?tex(`s=${texNum(pr.s*S.sig,2)}`)+', ':''}${tex(`${g0}=${texNum(z,2)}`)}<br>${tex('H_0')} ${rej(z)?'ablehnen':'nicht ablehnen'}${S.step>1?`: <b style="color:${COL[k]}">${urteil}</b>`:''}`; }
     $('gRegel').innerHTML=`<div class="g-titel">Teststatistik ${tex(`${g0}=\\frac{\\bar{x}-\\mu_0}{${S.t?'s':'\\sigma'}/\\sqrt{n}}`,1)}</div>
       <div class="g-bed" title="Tabelle anzeigen">${tex('H_0')} ablehnen, wenn ${tex(bed)}</div><div class="g-ml">${S.t?`${tex('s')} kommt aus der Stichprobe`:`das heißt ${ml}`}</div>
       ${auswahl().length?'':`<div class="g-letzter"><span class="g-klein">Letzter Test</span>${letzter}</div>`}`;
   }
 
-  /* Die ausgewählten Stichproben als Tabelle: oben Kennzahlen und Entscheidung, darunter die einzelnen Flaschen */
+  /* Die ausgewählten Stichproben als Tabelle: oben Kennzahlen und Entscheidung, darunter die einzelnen Fahrten */
   function proben(){
     const sp=[0,1].map(i=>{ const q=auswahl().find(q=>q.i===i); if(!q) return null; const v=S[q.sc][q.nr], mu=q.sc==='A'?M0:S.muA, z=zOf(q.sc,v); return { q, x:[...v[2]].map(e=>mu+S.sig*e), m:mu+S.sig*v[3], s:S.sig*v[1], z, k:art(q.sc,z) }; });
     const reihe=(kopf,f,kl='')=>`<tr class="${kl}"><th>${kopf}</th>${sp.map(p=>`<td>${p?f(p):''}</td>`).join('')}</tr>`;
     const urteil={alpha:'Fehler 1. Art',beta:'Fehler 2. Art',ok:'richtig',power:'richtig'}, oben=$('gProben').querySelector('.g-scroll')?.scrollTop||0;
-    $('gProben').innerHTML=`<div class="g-scroll"><table class="proben"><thead><tr><th>in ml</th>${sp.map((p,i)=>`<th style="color:${SEL[i][1]}">${p?`Stichprobe ${SEL[i][0]} <button type="button" data-i="${i}" aria-label="Stichprobe ${SEL[i][0]} entfernen">×</button>`:'<span class="leise">zweite anklicken</span>'}</th>`).join('')}</tr></thead><tbody>
+    $('gProben').innerHTML=`<div class="g-scroll"><table class="proben"><thead><tr><th>in kWh</th>${sp.map((p,i)=>`<th style="color:${SEL[i][1]}">${p?`Stichprobe ${SEL[i][0]} <button type="button" data-i="${i}" aria-label="Stichprobe ${SEL[i][0]} entfernen">×</button>`:'<span class="leise">zweite anklicken</span>'}</th>`).join('')}</tr></thead><tbody>
       ${reihe(tex('\\bar{x}'),p=>`<b>${zahl(p.m)}</b>`)}${S.t?reihe(tex('s'),p=>zahl(p.s)):''}${reihe(tex(G()),p=>`<b>${zahl(p.z)}</b>`)}
       ${reihe(tex('H_0'),p=>`${rej(p.z)?'ablehnen':'nicht ablehnen'}${S.step>1?`<br><b style="color:${COL[p.k]}">${urteil[p.k]}</b>`:''}`,'urteil')}
-      ${range(1,S.n,1).map(j=>reihe('Flasche '+j,p=>zahl(p.x[j-1]))).join('')}</tbody></table></div>`;
+      ${range(1,S.n,1).map(j=>reihe('Fahrt '+j,p=>zahl(p.x[j-1]))).join('')}</tbody></table></div>`;
     $('gProben').querySelector('.g-scroll').scrollTop=oben;
     $('gProben').querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.sel.splice(+b.dataset.i,1); draw(); });
   }
@@ -276,11 +276,11 @@
 
   /* ---------- Bedienung ---------- */
   sw('gShowA',an=>{ S.hA=an; if(!an&&S.step===4) S.step=3; draw(); });   // Kurve unter H_A ein- und ausblenden
-  function bereichA(){ const el=$('gMuA'); el.min=S.type==='right'?M0+.5:M0-10; el.max=S.type==='left'?M0-.5:M0+10; el.value=S.muA; }
+  function bereichA(){ const el=$('gMuA'); el.min=S.type==='right'?M0+NAH:M0-WEIT; el.max=S.type==='left'?M0-NAH:M0+WEIT; el.value=S.muA; }
   $$('#gType button').forEach(b=>b.onclick=()=>{ $$('#gType button').forEach(x=>x.classList.toggle('sel',x===b)); S.type=b.dataset.v;
     const d=Math.round(Math.abs(S.muA-M0)*10)/10; if(S.type==='left') S.muA=M0-d; if(S.type==='right') S.muA=M0+d; bereichA(); draw(); });
   $$('#gVar button').forEach(b=>b.onclick=()=>{ $$('#gVar button').forEach(x=>x.classList.toggle('sel',x===b)); S.t=b.dataset.v==='t'; if(S.t) S.ax='z'; draw(); });
-  $('gMuA').oninput=e=>{ let v=+e.target.value; if(v===M0) v+=S.muA<M0?.5:-.5; S.muA=v; draw(); };   // μ_A = μ₀ überspringen: dann gäbe es keine Alternative
+  $('gMuA').oninput=e=>{ let v=+e.target.value; if(v===M0) v+=S.muA<M0?NAH:-NAH; S.muA=v; draw(); };   // μ_A = μ₀ überspringen: dann gäbe es keine Alternative
   $('gMuA').onchange=e=>{ e.target.value=S.muA; };
   $('gN').oninput=e=>{ S.n=+e.target.value; leer(); };
   $('gSig').oninput=e=>{ S.sig=+e.target.value; leer(); };

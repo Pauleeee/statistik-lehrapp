@@ -36,6 +36,8 @@ function normInv(p){
   q=p-0.5; r=q*q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
 }
 const tPdf = (t,v) => Math.exp(lgamma((v+1)/2)-lgamma(v/2))/Math.sqrt(v*Math.PI)*Math.pow(1+t*t/v,-(v+1)/2);
+const chiPdf = (x,k) => x<=0?0:Math.exp((k/2-1)*Math.log(x)-x/2-k/2*Math.LN2-lgamma(k/2));
+const chiSpitze = (k,bw) => k===1?(2*normCdf(Math.sqrt(bw))-1)/bw:chiPdf(Math.max(k-2,1e-9),k);   // k = 1: Die Dichte wächst bei 0 über alle Grenzen, also Höhe des ersten Balkens der Breite bw
 function betacf(a,b,x){ let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap; if(Math.abs(d)<1e-30)d=1e-30; d=1/d; let h=d;
   for(let m=1;m<=200;m++){ const m2=2*m; let aa=m*(b-m)*x/((qam+m2)*(a+m2)); d=1+aa*d; if(Math.abs(d)<1e-30)d=1e-30; c=1+aa/c; if(Math.abs(c)<1e-30)c=1e-30; d=1/d; h*=d*c;
     aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2)); d=1+aa*d; if(Math.abs(d)<1e-30)d=1e-30; c=1+aa/c; if(Math.abs(c)<1e-30)c=1e-30; d=1/d; const del=d*c; h*=del; if(Math.abs(del-1)<3e-12) break; } return h; }
@@ -45,8 +47,12 @@ function tCdf(t,v){ const x=v/(v+t*t), p=0.5*ibeta(x,v/2,0.5); return t>0 ? 1-p 
 function tInv(p,v){ let lo=-1e5, hi=1e5; for(let i=0;i<100;i++){ const m=(lo+hi)/2; tCdf(m,v)<p ? lo=m : hi=m; } return (lo+hi)/2; }
 
 /* Grundverteilungen für die Reiter „Standardnormalverteilung“ und „Konfidenzintervall“ */
-const DISTS = {   // nk: Nachkommastellen aller Werte mit Einheit (ohne Angabe 2), unit: Einheit an Achsen und Reglern, xl: Achsentitel der Grundverteilung
-  normal:{ name:'Füllmenge (normal)', unit:'ml', xl:'Füllmenge x in ml',
+const DISTS = {   // nk: Nachkommastellen aller Werte mit Einheit (ohne Angabe 2), unit: Einheit an Achsen und Reglern, xl: Achsentitel der Grundverteilung, ul: ausführliche Einheit (nur wenn anders als unit), nv: normalverteilt
+  normal:{ name:'Verbrauch (normal)', nv:true, unit:'kWh', ul:'kWh je 100 km', xl:'Verbrauch x in kWh je 100 km',
+    params:[{k:'mu',l:'μ',min:10,max:20,step:0.5,v:15,u:'kWh'},{k:'sd',l:'σ',min:0.5,max:3,step:0.1,v:1.5,u:'kWh'}],
+    mean:p=>p.mu, sd:p=>p.sd, skew:()=>0, sample:p=>p.mu+p.sd*randn(), pdf:(x,p)=>normPdf(x,p.mu,p.sd),
+    xr:p=>[p.mu-4*p.sd, p.mu+4*p.sd], note:'Stromverbrauch eines E-Autos auf 100 km: mal etwas mehr, mal etwas weniger.' },
+  fuell:{ name:'Füllmenge (normal)', nv:true, unit:'ml', xl:'Füllmenge x in ml',
     params:[{k:'mu',l:'μ',min:990,max:1010,step:1,v:1000,dec:0,u:'ml'},{k:'sd',l:'σ',min:1,max:10,step:0.5,v:4,u:'ml'}],
     mean:p=>p.mu, sd:p=>p.sd, skew:()=>0, sample:p=>p.mu+p.sd*randn(), pdf:(x,p)=>normPdf(x,p.mu,p.sd),
     xr:p=>[p.mu-4*p.sd, p.mu+4*p.sd], note:'Eine Maschine füllt 1-Liter-Flaschen ab, mal etwas mehr, mal etwas weniger.' },

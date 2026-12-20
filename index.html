@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Statistik – Simulationen</title>
 <link rel="stylesheet" href="katex/katex.min.css">
-<link rel="stylesheet" href="css/app.css?v=20261220a">
+<link rel="stylesheet" href="css/app.css?v=20261220f">
 </head>
 <body>
 
 <nav class="navbar">
   <span class="brand">Statistik</span>
-  <a class="tab" href="#snv">Standardnormalverteilung</a>
+  <a class="tab" href="#snv">Stichprobenverteilungen</a>
   <a class="tab" href="#ki">Konfidenzintervall</a>
   <a class="tab" href="#gauss">Gaußtest</a>
   <a class="tab" href="#chi">Chi-Quadrat</a>
 </nav>
 
-<!-- ================= STANDARDNORMALVERTEILUNG ================= -->
+<!-- ================= STICHPROBENVERTEILUNGEN ================= -->
 <section class="pane" id="snv">
   <aside class="side">
     <span class="sb-label">Grundverteilung</span>
@@ -55,6 +55,7 @@
         <div class="axrow" id="sEstRow">
           <span>Im Nenner</span>
           <span class="seg" id="sEst"><button data-v="sigma" class="sel" title="wahre Standardabweichung der Grundverteilung"><span data-tex="\sigma"></span> bekannt</button><button data-v="s" title="s aus jeder Stichprobe neu berechnet"><span data-tex="s"></span> geschätzt</button></span>
+          <button class="btn" id="sFlip" title="Plot umdrehen"></button>
         </div>
       </div>
     </div>
@@ -115,18 +116,18 @@
   <aside class="side">
     <span class="sb-label">Testart</span>
     <div class="tt" id="gType">
-      <button data-v="left" class="sel"><span class="m1">Linksseitig</span><span class="m2"><span data-tex="H_0\colon\mu\ge\mu_0\quad H_A\colon\mu&lt;\mu_0"></span></span></button>
-      <button data-v="right"><span class="m1">Rechtsseitig</span><span class="m2"><span data-tex="H_0\colon\mu\le\mu_0\quad H_A\colon\mu&gt;\mu_0"></span></span></button>
+      <button data-v="left"><span class="m1">Linksseitig</span><span class="m2"><span data-tex="H_0\colon\mu\ge\mu_0\quad H_A\colon\mu&lt;\mu_0"></span></span></button>
+      <button data-v="right" class="sel"><span class="m1">Rechtsseitig</span><span class="m2"><span data-tex="H_0\colon\mu\le\mu_0\quad H_A\colon\mu&gt;\mu_0"></span></span></button>
       <button data-v="two"><span class="m1">Zweiseitig</span><span class="m2"><span data-tex="H_0\colon\mu=\mu_0\quad H_A\colon\mu\ne\mu_0"></span></span></button>
     </div>
     <span class="seg g-var" id="gVar"><button data-v="z" class="sel"><span data-tex="\sigma"></span> bekannt<small>Gaußtest</small></button><button data-v="t"><span data-tex="s"></span> geschätzt<small>t-Test</small></button></span>
     <div id="gSideA"><hr class="sb-divider">
     <label class="switch g-sw"><input type="checkbox" id="gShowA" autocomplete="off"><span>Wahre Kurve einblenden</span></label>
-        <label class="slab">Beispiel: <span data-tex="\mu"></span> = <b id="gMuAv"></b> ml<input type="range" id="gMuA" min="990" max="999.5" step="0.1" value="995.8" autocomplete="off"></label></div>
+        <label class="slab">Beispiel: <span data-tex="\mu"></span> = <b id="gMuAv"></b> kWh<input type="range" id="gMuA" min="15.2" max="19" step="0.1" value="16.6" autocomplete="off"></label></div>
     <hr class="sb-divider">
     <span class="sb-label">Stichprobe</span>
-    <label class="slab"><span data-tex="n"></span> = <b id="gNv"></b> Flaschen je Test<input type="range" id="gN" min="2" max="100" step="1" value="10" autocomplete="off"></label>
-    <label class="slab"><span data-tex="\sigma"></span> = <b id="gSigv"></b> ml<input type="range" id="gSig" min="1" max="10" step="0.5" value="4" autocomplete="off"></label>
+    <label class="slab"><span data-tex="n"></span> = <b id="gNv"></b> Fahrten je Test<input type="range" id="gN" min="2" max="100" step="1" value="10" autocomplete="off"></label>
+    <label class="slab"><span data-tex="\sigma"></span> = <b id="gSigv"></b> kWh<input type="range" id="gSig" min="0.5" max="3" step="0.1" value="1.5" autocomplete="off"></label>
     <span class="sb-label" style="margin-top:14px">Signifikanzniveau</span>
     <label class="slab" style="margin-bottom:0"><span data-tex="\alpha"></span> = <b id="gAv"></b><input type="range" id="gAlpha" min="0" step="1" autocomplete="off"></label>
     <div class="rast" id="gRast"></div>
@@ -142,7 +143,7 @@
         <div class="plotcard"><div class="ph g-kopf"><span class="no">1</span><span id="gH1"></span><span class="g-zieh"><button class="btn" id="gA1">1×</button><button class="btn" id="gA10">10×</button><button class="btn" id="gA500">500×</button></span></div><div class="g-flow"><canvas id="gQA"></canvas><span class="g-pf">→</span><canvas id="gPA"></canvas></div></div>
         <div class="plotcard" id="gWB"><div class="ph g-kopf"><span class="no">2</span><span id="gH2"></span><span class="g-zieh"><button class="btn" id="gB1">1×</button><button class="btn" id="gB10">10×</button><button class="btn" id="gB500">500×</button></span></div><div class="g-flow"><canvas id="gQB"></canvas><span class="g-pf">→</span><canvas id="gPB"></canvas></div></div>
           <div class="axrow">
-            <span>Achse</span><span class="seg" id="gAx"><button data-v="z" class="sel">standardisiert</button><button data-v="ml" id="gAxMl"><span data-tex="\bar{x}"></span> in ml</button></span>
+            <span>Achse</span><span class="seg" id="gAx"><button data-v="z" class="sel">standardisiert</button><button data-v="x" id="gAxX"><span data-tex="\bar{x}"></span> in kWh</button></span>
             <button class="btn" id="gAxIn">enger</button><button class="btn" id="gAxOut">weiter</button><button class="btn" id="gAxStd">Standard</button>
           </div>
         <div class="qtab" id="gTab" hidden></div>
@@ -187,10 +188,10 @@
 </section>
 
 <script src="katex/katex.min.js"></script>
-<script src="js/lib.js?v=20261220a"></script>
-<script src="js/snv.js?v=20261220a"></script>
-<script src="js/ki.js?v=20261220a"></script>
-<script src="js/gauss.js?v=20261220a"></script>
-<script src="js/chi.js?v=20261220a"></script>
+<script src="js/lib.js?v=20261220f"></script>
+<script src="js/snv.js?v=20261220f"></script>
+<script src="js/ki.js?v=20261220f"></script>
+<script src="js/gauss.js?v=20261220f"></script>
+<script src="js/chi.js?v=20261220f"></script>
 </body>
 </html>
