@@ -128,6 +128,10 @@ input.bad,input.bad:focus{border-color:#b34a33}
 .step2::before{content:"↓";top:-22px;left:50%;transform:translateX(-50%);padding:5px 9px;font-size:16px}
 .step3::before{content:"→";left:-27px;top:50%;padding:5px 9px;font-size:16px}
 .ph-t b{white-space:nowrap}
+/* „neueste“ in ② ist zugleich der Knopf zum Abschließen */
+.ab{position:absolute;font:inherit;font-size:11.5px;font-weight:600;line-height:16px;color:#b34a33;background:rgba(255,255,255,.9);border:none;border-radius:4px;padding:1px 4px;cursor:pointer}
+.ab:hover{background:#f9ebe7}
+.ab[hidden]{display:none}
 /* ③ lässt sich umdrehen (Rückseite: Chi-Quadrat). Dort kein Pfeil von ②, weil χ² aus den Einzelwerten entsteht */
 #sEstRow{min-height:43px}
 #sFlip{border-color:var(--accent);color:var(--accent-dk);white-space:nowrap}
@@ -242,7 +246,8 @@ input.bad,input.bad:focus{border-color:#b34a33}
 #sInfo{grid-template-columns:1fr 1fr 1fr}
 @media (min-width:901px){
   #snv .main{padding:14px 30px 14px}
-  #snv .side{padding-top:20px}
+  #snv .side{padding-top:20px;padding-bottom:12px}
+  #snv .sb-divider{margin:13px 0}
   #snv .plotgrid{gap:14px 16px}
   #snv .ctrl{padding:12px 22px}
   #sInfo{margin-top:12px}

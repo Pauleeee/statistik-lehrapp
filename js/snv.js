@@ -4,7 +4,7 @@
    Plot 3 lässt sich umdrehen, hinten steht Σ(Xᵢ−X̄)²/σ² → χ² mit n−1
    ===================================================================== */
 (function(){
-  const S = { dist:'normal', p:{}, n:5, xb:[], v:[], sel:null, last:null, exps:[], sb:[], est:false, chi:false, anim:true, fresh:0, phase:0, raf:0,   // fresh: so viele Stichproben kamen beim letzten Klick dazu (rot)
+  const S = { dist:'normal', p:{}, n:5, xb:[], v:[], sel:null, last:null, exps:[], sb:[], est:false, chi:false, ber:false, lvl:.95, anim:true, fresh:0, phase:0, raf:0,   // fresh: so viele Stichproben kamen beim letzten Klick dazu (rot)
        // phase (nur im Flug): 1 = neueste fehlt noch in Plot 2 und 3, 2 = nur noch in Plot 3
      ax:'base', own:null, bins:40, timer:null };
   const P1=new Plot($('sP1'),222), P2=new Plot($('sP2'),290), P3=new Plot($('sP3'),290), TOP={t:10}, TCOL='#3a3760', NEU='#c9614a';   // Überschriften stehen als HTML über den Plots (head)
@@ -12,6 +12,9 @@
   const mu = () => D().mean(S.p), sd = () => D().sd(S.p), se = n => sd()/Math.sqrt(n);
   const xdec = () => (D().nk??2)-1;   // info() rechnet dec+1
 
+  /* Bereich −z_{1−α/2} bis z_{1−α/2} in Plot 3 (zuschaltbar, Überleitung zum Konfidenzintervall); bei „s geschätzt“ das t-Quantil */
+  const lvTxt=()=>`${de(100*S.lvl,Number.isInteger(+(100*S.lvl).toFixed(6))?0:1)} %`;
+  let gMerk=['',0]; const grenze=()=>{ const k=[S.est,S.lvl,S.n].join(); if(gMerk[0]!==k) gMerk=[k,S.est?tInv((1+S.lvl)/2,S.n-1):normInv((1+S.lvl)/2)]; return gMerk[1]; };
   /* Skalierung der Histogramme: Solange wenige Stichproben da sind, hat jeder Stein 1/10 der Kurvenhöhe und der Stapel wächst
      unter die Kurve; ab dann ist es ein gewöhnliches Dichte-Histogramm (Fläche 1). Der Übergang ist stufenlos.
      Spätestens bei KURVE_AB ist der Übergang fertig, unabhängig von n, Achse und Balkenzahl. Genau dann erscheint die theoretische
@@ -49,12 +52,25 @@
     const zeichne=(i,voll)=>{ if(!h.counts[i]) return; const x=P.X(h.edges[i]), b=P.X(h.edges[i+1])-x, y=Math.min(P.Y(h.counts[i]/(N*h.bw)),P.y0-5);
       if(voll){ c.fillStyle='rgba(58,55,96,.45)'; c.fillRect(x,y,b,P.y0-y); } c.strokeStyle=C.h0; c.lineWidth=voll?2:1.3; c.strokeRect(x,y,b,P.y0-y); };
     P.clip(); if(maus&&maus.k===k) zeichne(maus.i); if(S.sel!==null) zeichne(nr(w[S.sel]),true); P.unclip(); };
-  function draw(){ paint(); if(fit()) paint(); }
+  function draw(){ paint(); if(fit()) paint(); tabelle(); }
+
+  /* z- bzw. t-Tabelle zu den roten Grenzen in Plot 3 (wie in den Reitern Konfidenzintervall und Gaußtest). Sie liegt über Plot 3, damit er sichtbar bleibt. */
+  const T={seite:0,fest:false}, zu=()=>{ T.seite=0; T.fest=false; };
+  function tabelle(){
+    const el=$('sTab'); if(!S.ber||S.chi||(S.est&&S.n<2)) zu(); if(!T.seite){ el.hidden=true; return; }
+    const p=(1+S.lvl)/2, t=S.est?tTabelle(p,'1-\\alpha/2',S.n-1):zTabelle(p,'1-\\alpha/2');
+    el.innerHTML=`<div class="tab-kopf"><b>${t.titel}</b><span>${t.weg}</span><button type="button" aria-label="Tabelle schließen">×</button></div><table>${t.html}</table>`
+      +(T.seite<0?'<div class="tab-fuss">Linke Grenze: derselbe Wert mit Minus, weil die Kurve symmetrisch ist.</div>':'');
+    el.classList.toggle('fest',T.fest); el.hidden=false; el.querySelector('button').onclick=()=>{ zu(); tabelle(); };
+    const q=el.offsetParent.getBoundingClientRect(), r=P3.cv.getBoundingClientRect(), x=r.left-q.left+P3.X(Math.max(-4.5,Math.min(4.5,T.seite*grenze())));
+    el.style.left=Math.max(0,Math.min(q.width-el.offsetWidth,x-el.offsetWidth/2))+'px'; el.style.top=Math.max(0,r.top-q.top-el.offsetHeight+4)+'px';
+  }
+  const schwebe=s=>{ if(!T.fest&&s!==T.seite){ T.seite=s; tabelle(); } };
 
   function paint(){
     const d=D(), m=mu(), s=sd(), e=se(S.n), xr=d.xr(S.p), dec=xdec();
     const th=(v,n)=>normPdf(v,m,se(n));   // theoretische Dichte von X̄
-    $('sNv').textContent=S.n; werte(dec+1);
+    $('sNv').textContent=S.n; $('sBsp').hidden=!d.bsp; if(d.bsp) $('sBsp').textContent='z. B. '+d.bsp.join(', '); werte(dec+1);
 
     /* --- Plot 1: Grundverteilung mit letzter Stichprobe --- */
     let pmax=0; lin(...xr,400).forEach(x=>pmax=Math.max(pmax,d.pdf(x,S.p)));
@@ -94,7 +110,8 @@
     if(!N&&!eh.length) leer(P2);
     if(bell) P2.text('— 𝒩(\\m{μ}, \\m{σ}^{2}/\\m{n})', P2.x0+7, P2.y1+19, {size:15,col:C.h0});
 
-    if(N) P2.label(S.fresh>1?`■ neueste ${S.fresh}`:'■ neueste', P2.x1-6, P2.y1+14, {size:11.5,col:'#b34a33',align:'right'});
+    const ab=$('sAb'); ab.hidden=!N||!S.fresh; ab.textContent=`■ neueste${S.fresh>1?' '+S.fresh:''} ×`;   // Klick schließt ab: Die roten Steine werden Teil des Experiments
+    ab.style.top=P2.cv.offsetTop+P2.y1+2+'px'; ab.style.right=ab.parentElement.clientWidth-P2.cv.offsetLeft-P2.x1+3+'px';
 
     if(S.chi) return paintChi(m,s,e,dec,bell,leer);
     /* --- Plot 3: standardisiert, mit σ (→ z) oder mit dem s der jeweiligen Stichprobe (→ t) --- */
@@ -111,16 +128,22 @@
     let zmax=normPdf(0); if(M) zmax=Math.max(zmax, Math.max(...hz.counts)/(N3*hz.bw));
     const ez = S.exps.filter(x=>!est||x.n>1).map(x=>{ const z=std(x.xb,x.sb,x.n), h=histo(z,...zl,zb); zmax=Math.max(zmax,Math.max(...h.counts)/(ne(z.length)*h.bw)); return {x,z,h}; });
     const bell3=bell||ez.some(q=>q.z.length>=KURVE_AB);   // gespeicherte Experimente haben in Plot 2 ihre Kurve, also auch hier
-    P3.begin(zl,[0,zmax*1.12],TOP).frame({xlabel:est?'\\m{t}':'\\m{z}', ylabel:bell3?'Dichte':'Anzahl', ...(bell3?{}:{yticks:false}), xticks:range(-4,4,1)});
+    const g=S.ber?grenze():null, wert=g!==null&&!S.phase&&M?zs[S.sel??M-1]:null;   // wert: z bzw. t der gezeigten Stichprobe
+    P3.begin(zl,[0,zmax*(g===null?1.12:1.3)],TOP).frame({xlabel:g!==null?'':est?'\\m{t}':'\\m{z}', ylabel:bell3?'Dichte':'Anzahl', ...(bell3?{}:{yticks:false}), xticks:range(-4,4,1)});
+    if(g!==null) P3.text(est?'\\m{t}':'\\m{z}',P3.x1+6,P3.y0+4,{col:C.muted,size:14});
     P3.clip();
+    if(g!==null){ const a=P3.X(Math.max(-g,zl[0])), b=P3.X(Math.min(g,zl[1])); P3.c.fillStyle='rgba(125,156,171,.17)'; P3.c.fillRect(a,P3.y1,b-a,P3.y0-P3.y1); }
     if(M) P3.bricks(hz,N3,S.phase?[]:zs.slice(M-S.fresh),'#7d9cab',NEU);
     balken[3]={P:P3,h:hz,N:N3,werte:zs}; umriss(3);
     ez.forEach(({x,z,h})=>P3.steps(h.edges,h.counts,ne(z.length),x.col,2));
     if(bell3){ P3.curve(normPdf,C.h0,est?1.6:2,est?[5,4]:null); if(est) P3.curve(tc,TCOL,2.4); }
+    if(wert!==null) P3.vline(wert,S.sel===null?NEU:TCOL,2.5,null,P3.y1+30);
     P3.unclip(); if(!M&&!ez.length) leer(P3);
-    if(bell3) P3.text(est?'- - 𝒩(0, 1)':'— 𝒩(0, 1)', P3.x0+7, P3.y1+19, {size:15,col:C.h0});
-    if(est){ if(bell3) P3.text(`— \\m{t}_{${S.n-1}}`, P3.x0+7, P3.y1+40, {size:15,w:600,col:TCOL});
-      const k=zs.filter(z=>!(Math.abs(z)<=zl[1])).length; if(k) P3.text(`${k} Werte außerhalb`, P3.x1-6, P3.y1+14, {size:11.5,col:C.crit,align:'right'}); }
+    if(g!==null){ grenzen(P3,g,est); P3.label(`1 − \\m{α} = ${lvTxt()}`,P3.X(0),P3.y1+17,{col:'#3f6475',size:13}); }
+    if(wert!==null) document.querySelector('#sH3 .ph-m').innerHTML=`<b style="color:${S.sel===null?'#b34a33':TCOL}">${tex(`${est?'t':'z'}=${texNum(wert,2)}`)}<br>${Math.abs(wert)<=g?'drinnen':'draußen'}</b>`;
+    if(bell3) P3.label(est?'- - 𝒩(0, 1)':'— 𝒩(0, 1)', P3.x0+7, P3.y1+19, {size:15,w:400,align:'left',col:C.h0});
+    if(est){ if(bell3) P3.label(`— \\m{t}_{${S.n-1}}`, P3.x0+7, P3.y1+40, {size:15,w:600,align:'left',col:TCOL});
+      const k=zs.filter(z=>!(Math.abs(z)<=zl[1])).length; if(k) P3.text(`${k} Werte außerhalb`, P3.x1-6, P3.y1+(g===null?14:38), {size:11.5,col:C.crit,align:'right'}); }
 
     info(m,s,e,zs,dec);
   }
@@ -159,12 +182,12 @@
     if(ok){ S.ax='own'; S.own=[a,b]; draw(); } }
 
   function info(m,s,e,zs,dec){
-    const N=S.xb.length, mx=N?mean(S.xb):NaN, sx=sdev(S.xb), inside=zs.length?zs.filter(z=>Math.abs(z)<=1.96).length/zs.length:NaN;
+    const N=S.xb.length, mx=N?mean(S.xb):NaN, sx=sdev(S.xb), g=S.ber&&!S.chi&&!(S.est&&S.n<2)?grenze():1.96, inside=zs.length?zs.filter(z=>Math.abs(z)<=g).length/zs.length:NaN;
     const L=zeigt(), ls=L&&S.n>1?sdev(L.vals):NaN;   // s der gezeigten Stichprobe
-    const est=S.est, v=S.n-1, fin=zs.filter(Number.isFinite), th95=est&&v>0?2*tCdf(1.96,v)-1:NaN;
+    const est=S.est, v=S.n-1, fin=zs.filter(Number.isFinite), th95=est&&v>0?2*tCdf(g,v)-1:NaN, zT=2*normCdf(g)-1, p1=x=>pct(x,Math.abs(1000*x-10*Math.round(100*x))<.5?0:1);
     /* Tabelle: erste Spalte Name, danach je Spaltenkopf ein Wert */
     const tab=(heads,rows)=>`<table class="kt">${heads?`<tr><th></th>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>`:''}${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
-    const u=D().unit, sq=x=>x*x, xq='\\bar{x}', XQ=tex(xq), s2=k=>tex(`s_{${k}}^2`), s1=k=>tex(`s_{${k}}`), ab=k=>tex(`|${k}|\\le 1{,}96`);
+    const u=D().unit, sq=x=>x*x, xq='\\bar{x}', XQ=tex(xq), s2=k=>tex(`s_{${k}}^2`), s1=k=>tex(`s_{${k}}`), ab=k=>tex(`|${k}|\\le ${texNum(g,2)}`);
     const w=(x,d)=>Number.isFinite(x)?`${de(x,d)} ${u}`:'–', w2=x=>Number.isFinite(x)?`${x>=1e6?de(x/1e6,2)+' Mio.':de(x,x>=1000?0:x>=100?1:2)} ${u}²`:'–';   // Varianz: Einheit zum Quadrat
     const X=n=>`<span class="wo">${n} </span>`, NV='Varianz', NS='Standardabw<span class="lg">eichung</span><span class="sm">.</span>', tv=v>2?v/(v-2):v===2?Infinity:NaN, inf=x=>x===Infinity?'∞':de(x,2);
     $('sInfo').innerHTML=`
@@ -174,9 +197,9 @@
       ${S.chi ? `<div class="info-card"><div class="info-card-title"><span class="no">3</span>Chi-Quadrat: ${tex('\\chi^2')}</div>${tab(['simuliert',v>0?tex(`\\chi^2_{${v}}`):'Theorie'],[
           ['Freiheitsgrade '+tex('n-1'),'',v>0?v:'–'],['Mittelwert der '+tex('\\chi^2'),de(mean(zs),2),v>0?v:'–'],[NV,de(sq(sdev(zs)),2),v>0?2*v:'–'],[NS,de(sdev(zs),2),v>0?de(Math.sqrt(2*v),2):'–']])}</div>`
         : est ? `<div class="info-card"><div class="info-card-title"><span class="no">3</span>Mit ${tex('s')} standardisiert: ${tex('t')}</div>${tab(['simuliert',tex(`t_{${Math.max(v,0)}}`),tex('\\mathcal{N}(0,1)')],[
-          ['Mittelwert der '+tex('t'),de(mean(fin),2),v>1?'0':'–','0'],[`${NV} ${s2('t')}`,de(sq(sdev(fin)),2),inf(tv),'1'],[`${NS} ${s1('t')}`,de(sdev(fin),2),inf(Math.sqrt(tv)),'1'],['Anteil '+ab('t'),pct(inside),pct(th95),'95 %']])}</div>`
+          ['Mittelwert der '+tex('t'),de(mean(fin),2),v>1?'0':'–','0'],[`${NV} ${s2('t')}`,de(sq(sdev(fin)),2),inf(tv),'1'],[`${NS} ${s1('t')}`,de(sdev(fin),2),inf(Math.sqrt(tv)),'1'],['Anteil '+ab('t'),pct(inside),pct(th95),p1(zT)]])}</div>`
         : `<div class="info-card"><div class="info-card-title"><span class="no">3</span>Standardisiert: ${tex('z')}</div>${tab(['simuliert','Theorie'],[
-          ['Mittelwert der '+tex('z'),de(mean(zs),2),'0'],[`${NV} ${s2('z')}`,de(sq(sdev(zs)),2),'1'],[`${NS} ${s1('z')}`,de(sdev(zs),2),'1'],['Anteil '+ab('z'),pct(inside),'95 %']])}</div>`}`;
+          ['Mittelwert der '+tex('z'),de(mean(zs),2),'0'],[`${NV} ${s2('z')}`,de(sq(sdev(zs)),2),'1'],[`${NS} ${s1('z')}`,de(sdev(zs),2),'1'],['Anteil '+ab('z'),pct(inside),p1(zT)]])}</div>`}`;
     $('sExpList').innerHTML = S.exps.map((x,i)=>`<div class="exp"><span class="sw" style="background:${x.col}"></span>n = ${x.n} · ${x.xb.length} Stichpr.<button class="x" data-i="${i}" title="entfernen">×</button></div>`).join('');
     $$('#sExpList .x').forEach(b=>b.onclick=()=>{ S.exps.splice(+b.dataset.i,1); draw(); });
   }
@@ -184,8 +207,8 @@
   /* Flug der neuesten Stichprobe: Punkte → x̄ (Plot 1) → Plot 2 → Plot 3, gezeichnet auf einer Ebene über den Plots */
   const grid=$('sP1').closest('.plotgrid'), ov=document.createElement('canvas'); ov.className='flyer'; grid.append(ov);
   function cancelFly(){ if(!S.raf&&!S.phase) return; cancelAnimationFrame(S.raf); S.raf=0; S.phase=0; ov.width=ov.width; }
-  function fly(){
-    cancelFly(); pull(1); draw(); const t2=P2.tgt, t3=P3.tgt;          // einmal fertig zeichnen: liefert die Landepunkte
+  function fly(werte){   // werte: vorgegebene Stichprobe statt einer zufälligen
+    cancelFly(); pull(1,werte); draw(); const t2=P2.tgt, t3=P3.tgt;          // einmal fertig zeichnen: liefert die Landepunkte
     S.phase=1; draw();
     const dpr=window.devicePixelRatio||1, g=grid.getBoundingClientRect(), c=ov.getContext('2d'); ov.width=g.width*dpr; ov.height=g.height*dpr;
     const at=(P,p)=>{ const r=P.cv.getBoundingClientRect(), q=grid.getBoundingClientRect(); return p&&[r.left-q.left+p[0], r.top-q.top+p[1]]; };
@@ -217,7 +240,7 @@
   }
   $('sFlip').onclick=wende; knopf();
 
-  function pull(k){ S.fresh=k; S.sel=null; const d=D(); for(let i=0;i<k;i++){ const vals=Array.from({length:S.n},()=>d.sample(S.p)), m=mean(vals); S.xb.push(m); S.v.push(vals); S.sb.push(sdev(vals)); S.last={vals,m}; } }
+  function pull(k,werte){ S.fresh=k; S.sel=null; const d=D(); for(let i=0;i<k;i++){ const vals=werte?werte.slice():Array.from({length:S.n},()=>d.sample(S.p)), m=mean(vals); S.xb.push(m); S.v.push(vals); S.sb.push(sdev(vals)); S.last={vals,m}; } }
   function add(k){ cancelFly(); pull(k); draw(); }
   function stop(){ clearInterval(S.timer); S.timer=null; $('sPlay').textContent='▶ Abspielen'; }
   function play(){ if(S.timer) return stop(); $('sPlay').textContent='■ Stopp';
@@ -231,9 +254,11 @@
       if(x<P.x0||x>P.x1||y<P.y1||y>P.y0) return null;
       let best=null, dm=5; q.h.counts.forEach((v,i)=>{ if(!v) return; const a=P.X(q.h.edges[i]), b=P.X(q.h.edges[i+1]), d=x<a?a-x:x>b?x-b:0; if(d<dm){ dm=d; best=i; } }); return best; };   // bis 5 px daneben zählt noch
     const setze=i=>{ if((maus?.k===k?maus.i:null)===i) return; maus=i===null?null:{k,i}; draw(); };
-    cv.onmousemove=ev=>{ if(S.raf||S.timer) return; const i=treffer(ev); cv.style.cursor=i===null?'':'pointer'; cv.title=i===null?'':'Klick: eine Stichprobe aus diesem Balken zeigen'; setze(i); };
-    cv.onmouseleave=()=>{ cv.style.cursor=''; setze(null); };
-    cv.onclick=ev=>{ stop(); if(S.raf){ cancelFly(); draw(); } const i=treffer(ev); if(i===null) return; const {h,werte:w}=balken[k];
+    const rand=ev=>{ if(k!==3||!S.ber||S.chi) return 0; const r=cv.getBoundingClientRect(); return grenzeBei(P,ev.clientX-r.left,ev.clientY-r.top,8); };   // rote Grenze unter der Maus
+    cv.onmousemove=ev=>{ if(S.raf||S.timer) return; const g=rand(ev), i=g?null:treffer(ev); schwebe(g); cv.style.cursor=g?'help':i===null?'':'pointer'; cv.title=i===null?'':'Klick: eine Stichprobe aus diesem Balken zeigen'; setze(i); };
+    cv.onmouseleave=()=>{ schwebe(0); cv.style.cursor=''; setze(null); };
+    cv.onclick=ev=>{ const g=rand(ev); if(g){ if(T.fest&&T.seite===g) zu(); else { T.fest=true; T.seite=g; } tabelle(); return; }   // Klick auf die Grenze hält die Tabelle fest
+      stop(); if(S.raf){ cancelFly(); draw(); } const i=treffer(ev); if(i===null) return; const {h,werte:w}=balken[k];
       const drin=[]; w.forEach((v,j)=>{ if(Math.floor((v-h.edges[0])/h.bw)===i&&j!==S.sel) drin.push(j); });
       if(drin.length){ S.sel=drin[Math.floor(Math.random()*drin.length)]; draw(); } }; });
 
@@ -244,10 +269,15 @@
   $('sN').oninput=e=>{ S.n=+e.target.value; reset(false); };
   $('sBins').oninput=e=>{ S.bins=Math.max(5,Math.min(200,+e.target.value||40)); draw(); };
   $('s1').onclick=()=>animOn()&&!dreh?fly():add(1); sw('sAnim',v=>{ S.anim=v; }); $('s10').onclick=()=>add(10); $('s500').onclick=()=>add(500);
+  $('sBsp').onclick=()=>{ const w=D().bsp; S.n=w.length; $('sN').value=S.n; reset(false); if(animOn()&&!dreh) fly(w); else { pull(1,w); draw(); } };   // immer als erste Stichprobe, also vorher leeren
+  $('sAb').onclick=()=>{ stop(); cancelFly(); S.fresh=0; draw(); };
   $('sPlay').onclick=play; $('sReset').onclick=()=>reset(false);
   $('sSave').onclick=()=>{ if(!S.xb.length) return; if(S.exps.length>=5) S.exps.shift();
     const used=S.exps.map(x=>x.col), col=C.exp.find(c=>!used.includes(c))||C.exp[0];
     S.exps.push({n:S.n, xb:S.xb.slice(), sb:S.sb.slice(), col}); draw(); };
-  seg('sEst',v=>{ S.est=v==='s'; draw(); });
+  sw('sBer',v=>{ S.ber=v; $('sBerR').hidden=!v; if(v&&S.chi) wende(); draw(); });
+  rastRegler('sLvl','sRast',NIVEAU,[900,950,990,999],950,v=>{ S.lvl=v/1000; $('sLv').textContent=lvTxt(); draw(); }); $('sLv').textContent=lvTxt();
+  seg('sEst',v=>{ S.est=v==='s'; $('sBerT').innerHTML=tex(S.est?'\\pm t_{n-1;\\,1-\\alpha/2}':'\\pm z_{1-\\alpha/2}'); draw(); });
+  addEventListener('keydown',ev=>{ if(ev.key==='Escape'&&T.seite){ zu(); tabelle(); } });
   redraws.snv=draw;
 })();

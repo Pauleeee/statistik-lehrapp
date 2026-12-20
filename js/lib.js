@@ -47,8 +47,8 @@ function tCdf(t,v){ const x=v/(v+t*t), p=0.5*ibeta(x,v/2,0.5); return t>0 ? 1-p 
 function tInv(p,v){ let lo=-1e5, hi=1e5; for(let i=0;i<100;i++){ const m=(lo+hi)/2; tCdf(m,v)<p ? lo=m : hi=m; } return (lo+hi)/2; }
 
 /* Grundverteilungen für die Reiter „Standardnormalverteilung“ und „Konfidenzintervall“ */
-const DISTS = {   // nk: Nachkommastellen aller Werte mit Einheit (ohne Angabe 2), unit: Einheit an Achsen und Reglern, xl: Achsentitel der Grundverteilung, ul: ausführliche Einheit (nur wenn anders als unit), nv: normalverteilt
-  normal:{ name:'Verbrauch (normal)', nv:true, unit:'kWh', ul:'kWh je 100 km', xl:'Verbrauch x in kWh je 100 km',
+const DISTS = {   // nk: Nachkommastellen aller Werte mit Einheit (ohne Angabe 2), unit: Einheit an Achsen und Reglern, xl: Achsentitel der Grundverteilung, ul: ausführliche Einheit (nur wenn anders als unit), nv: normalverteilt, bsp: feste Beispiel-Stichprobe (Knopf im ersten Reiter)
+  normal:{ name:'Verbrauch (normal)', nv:true, unit:'kWh', ul:'kWh je 100 km', xl:'Verbrauch x in kWh je 100 km', bsp:[14,17,13,15,16],
     params:[{k:'mu',l:'μ',min:10,max:20,step:0.5,v:15,u:'kWh'},{k:'sd',l:'σ',min:0.5,max:3,step:0.1,v:1.5,u:'kWh'}],
     mean:p=>p.mu, sd:p=>p.sd, skew:()=>0, sample:p=>p.mu+p.sd*randn(), pdf:(x,p)=>normPdf(x,p.mu,p.sd),
     xr:p=>[p.mu-4*p.sd, p.mu+4*p.sd], note:'Stromverbrauch eines E-Autos auf 100 km: mal etwas mehr, mal etwas weniger.' },
@@ -197,6 +197,7 @@ function seg(id, onChange){ const btns=$$('#'+id+' button');
 function sw(id, onChange){ const el=$(id); el.addEventListener('change',()=>onChange(el.checked)); return el.checked; }
 
 /* Regler, der bei typischen Werten einrastet. stufen: [[Wert in Promille, Anzahl Stellungen], …], rast: Werte mit Marke unter dem Regler */
+const NIVEAU = [...range(500,880,20).map(v=>[v,1]),[900,7],[910,2],[920,2],[930,2],[940,2],[950,7],[960,2],[970,2],[980,2],[990,7],...range(991,998,1).map(v=>[v,1]),[999,7]];   // Stellungen für das Konfidenzniveau: 50 bis 99,9 %
 function rastRegler(id, box, stufen, rast, start, onWert){
   const el=$(id), stell=stufen.flatMap(([v,k])=>Array(k).fill(v)), alle=stufen.map(x=>x[0]); let wert=start;
   const mitte=v=>Math.floor((stell.indexOf(v)+stell.lastIndexOf(v))/2), setze=v=>{ wert=v; el.value=mitte(v); onWert(v); };
@@ -207,6 +208,18 @@ function rastRegler(id, box, stufen, rast, start, onWert){
   $(box).innerHTML=rast.map(v=>`<button type="button" data-v="${v}" style="left:calc(8px + (100% - 16px)*${(mitte(v)/(stell.length-1)).toFixed(4)})">${de(v/10,v%10?1:0)}</button>`).join('');
   $$('#'+box+' button').forEach(b=>b.onclick=()=>setze(+b.dataset.v));
 }
+
+/* Grenzen ±g in Plot P, wie im Gaußtest: rote Linien, unter der Achse −z_{1−α/2} = … und z_{1−α/2} = … (t mit n−1). Der Plot braucht unten 40 px. */
+function grenzen(P, g, t){
+  P.orte=[]; const gr=P.W<400?11:13.5, mi=P.X(0), rand=P.xlim[1], drin=g<=rand, txt=v=>`${v<0?'−':''}\\m{${t?'t':'z'}}_{${t?'n−1; ':''}1−α/2} = ${v<0?'−':''}${de(g,4)}`;
+  [-1,1].forEach(v=>{ const s=drin?txt(v):v<0?'←  '+txt(v):txt(v)+'  →', w=rich(P.c,s,0,0,gr,600,null,'left',true);
+    if(drin) P.vline(v*g,C.crit,1.8,[6,4]);
+    const x=mi+v*Math.max(P.X(Math.min(g,rand))-mi,w/2+5);   // nach außen rücken, damit sich die beiden nicht überlappen
+    const m=Math.max(w/2+2,Math.min(P.W-w/2-2,x)); P.orte.push({v,X:drin?P.X(v*g):null,a:m-w/2,b:m+w/2});
+    P.text(s,m,P.y0+34,{col:C.crit,size:gr,w:600,align:'center'}); });
+}
+/* Welche Grenze liegt unter der Maus? −1 links, 1 rechts, 0 keine. Zählt an der Linie und auf der roten Beschriftung. */
+const grenzeBei=(P,x,y,nah=12)=>((P.orte||[]).find(o=>y>P.y0+16?x>=o.a-6&&x<=o.b+6:o.X!==null&&Math.abs(o.X-x)<nah)||{v:0}).v;
 
 /* Ausschnitt der z-Tabelle: im Inneren die Wahrscheinlichkeit p suchen, am Rand z ablesen. sym: LaTeX-Name von p, z. B. 1-\alpha/2 */
 const tabZelle=(v,an,quer,kopf)=>`<${kopf?'th':'td'} class="${an&&quer?'treffer':an||quer?'band':''}">${v}</${kopf?'th':'td'}>`;

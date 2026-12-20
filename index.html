@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Statistik – Simulationen</title>
 <link rel="stylesheet" href="katex/katex.min.css">
-<link rel="stylesheet" href="css/app.css?v=20261220f">
+<link rel="stylesheet" href="css/app.css?v=20261220k">
 </head>
 <body>
 
@@ -23,10 +23,15 @@
     <span class="sb-label">Grundverteilung</span>
     <select id="sDist"></select>
     <div id="sParams" style="margin-top:12px"></div>
+    <button class="btn" id="sBsp" style="margin-top:10px" title="beginnt neu mit genau dieser Stichprobe"></button>
     <hr class="sb-divider">
     <span class="sb-label">Darstellung</span>
     <label class="switch"><input type="checkbox" id="sAnim" checked autocomplete="off">Stichprobe fliegen lassen</label>
-    <label class="slab" style="margin-top:8px">Bins<br><input type="number" id="sBins" value="40" min="5" max="200" step="5" style="width:86px" autocomplete="off"></label>
+    <label class="slab" style="margin-top:8px">Bins <input type="number" id="sBins" value="40" min="5" max="200" step="5" style="width:86px" autocomplete="off"></label>
+    <hr class="sb-divider">
+    <label class="switch"><input type="checkbox" id="sBer" autocomplete="off"><span>Bereich <span id="sBerT" data-tex="\pm z_{1-\alpha/2}"></span></span></label>
+    <div id="sBerR" hidden><label class="slab" style="margin-bottom:0"><span data-tex="1-\alpha"></span> = <b id="sLv"></b><input type="range" id="sLvl" min="0" step="1" autocomplete="off"></label>
+    <div class="rast" id="sRast"></div></div>
     <hr class="sb-divider">
     <span class="sb-label">Experimente vergleichen</span>
     <button class="btn" id="sSave" title="erscheint unten als farbige Linie, z. B. n = 4 / 10 / 20">Aktuelles speichern</button>
@@ -43,7 +48,7 @@
         </div>
         <div class="werte" id="sWerte"></div>
       </div>
-      <div class="plotcard step2"><div class="ph two" id="sH2"></div><canvas id="sP2"></canvas>
+      <div class="plotcard step2"><div class="ph two" id="sH2"></div><canvas id="sP2"></canvas><button type="button" class="ab" id="sAb" title="Experiment abschließen: Die neuesten Stichproben werden eingefärbt wie die übrigen" hidden></button>
         <div class="axrow">
           <span>x-Achse</span>
           <span class="seg" id="sAx"><button data-v="base" title="gleiche Achse wie die Grundverteilung oben">wie oben</button><button data-v="zoom" title="passt sich an σ/√n an">herangezoomt</button><button data-v="own" title="Grenzen selbst festlegen">eigene</button></span>
@@ -58,6 +63,7 @@
           <button class="btn" id="sFlip" title="Plot umdrehen"></button>
         </div>
       </div>
+      <div class="qtab" id="sTab" hidden></div>
     </div>
     <div class="info-wrap" id="sInfo"></div>
   </div>
@@ -188,10 +194,10 @@
 </section>
 
 <script src="katex/katex.min.js"></script>
-<script src="js/lib.js?v=20261220f"></script>
-<script src="js/snv.js?v=20261220f"></script>
-<script src="js/ki.js?v=20261220f"></script>
-<script src="js/gauss.js?v=20261220f"></script>
-<script src="js/chi.js?v=20261220f"></script>
+<script src="js/lib.js?v=20261220k"></script>
+<script src="js/snv.js?v=20261220k"></script>
+<script src="js/ki.js?v=20261220k"></script>
+<script src="js/gauss.js?v=20261220k"></script>
+<script src="js/chi.js?v=20261220k"></script>
 </body>
 </html>

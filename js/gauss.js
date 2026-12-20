@@ -122,9 +122,10 @@
     const beide=lo!==null&&hi!==null&&lo>=xl[0]&&hi<=xl[1], gr=beide&&P.W<360?11:13.5;
     [[lo,c.lo],[hi,c.hi]].forEach(([x,z])=>{ if(x===null) return; const txt=name(z), w=br(txt);
       if(x<xl[0]||x>xl[1]){ const li=x<xl[0]; P.text(li?'←  '+txt:txt+'  →',li?4:P.W-(S.ax==='z'?4:94),P.y0+34,{col:C.crit,size:gr,w:600,align:li?'left':'right'}); return; }   // Grenze liegt außerhalb der Achse
-      P.vline(x,C.crit,1.8,[6,4]); flaeche[sc].push([P.X(x),z<0?-1:1]);
+      P.vline(x,C.crit,1.8,[6,4]); const ort=[P.X(x),z<0?-1:1]; flaeche[sc].push(ort);
       let X=P.X(x); if(beide){ const mi=(P.X(lo)+P.X(hi))/2; X=z<0?Math.min(X,mi-w/2-6):Math.max(X,mi+w/2+6); }   // zweiseitig: nach außen rücken, damit sich die Beschriftungen nicht überlappen
-      P.text(txt,Math.max(w/2+2,Math.min(P.W-w/2-(S.ax==='z'?2:98),X)),P.y0+34,{col:C.crit,size:gr,w:600,align:'center'}); });
+      ort[2]=Math.max(w/2+2,Math.min(P.W-w/2-(S.ax==='z'?2:98),X)); ort[3]=w;   // Lage der Beschriftung, auch dort erscheint die Tabelle
+      P.text(txt,ort[2],P.y0+34,{col:C.crit,size:gr,w:600,align:'center'}); });
     const pw=S.step>2?power():0, A=S.type==='two'?`\\m{α}/2 = ${pct(S.alpha/2,S.alpha<.01?2:1)}`:`\\m{α} = ${pct(S.alpha,1)}`, B=`\\m{β} = ${pct(1-pw,1)}`, OK=pct(1-S.alpha,1);
     const kurz=hid?{ power:'richtig', beta:'Fehler 2. Art' }:{ alpha:A, ok:OK, power:pct(pw,1), beta:B };
     const text=hid?kurz:{ alpha:S.step>1&&S.type!=='two'?'Fehler 1. Art: '+A:A, ok:S.step>1?'richtig: '+OK:'1 − \\m{α} = '+OK, power:`richtig${S.step>3?' (Power)':''}: ${pct(pw,1)}`, beta:'Fehler 2. Art: '+B };
@@ -229,7 +230,7 @@
   }
   const schwebe=s=>{ if(!S.fest&&s!==S.tab){ S.tab=s; tabelle(); } };
   [[PA,'A'],[PB,'B']].forEach(([P,sc])=>{
-    const nah=ev=>{ const x=ev.clientX-P.cv.getBoundingClientRect().left; return ((flaeche[sc]||[]).find(g=>Math.abs(g[0]-x)<12)||[0,0])[1]; };
+    const nah=ev=>{ const r=P.cv.getBoundingClientRect(), x=ev.clientX-r.left, unten=ev.clientY-r.top>P.y0+16; return ((flaeche[sc]||[]).find(g=>unten?Math.abs(g[2]-x)<g[3]/2+6:Math.abs(g[0]-x)<12)||[0,0])[1]; };
     // Stichprobe unter der Maus: ein Punkt, im Histogramm eine zufällige aus dem Balken
     const treffer=ev=>{ const r=P.cv.getBoundingClientRect(), x=ev.clientX-r.left, y=ev.clientY-r.top; let best=null, d=1e9;
       if(orte[sc]){ orte[sc].forEach(q=>{ const e=Math.hypot(q.X-x,q.Y-y); if(e<d){ d=e; best=q.nr; } }); return d<10?best:null; }

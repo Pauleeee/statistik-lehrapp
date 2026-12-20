@@ -35,7 +35,7 @@
       const rest=[P1,P2,P3].reduce((s,p)=>{ const k=p.cv.parentElement; return s+k.offsetHeight-p.cv.offsetHeight+parseFloat(getComputedStyle(k).marginBottom); },0);
       const frei=innerHeight-56-14-$('kP1').parentElement.parentElement.querySelector('.param-panel').offsetHeight-12-rest;
       h=(S.zoom ? [Math.max(96,frei*.2), Math.max(170,frei*.42), Math.max(150,frei*.38)]   // Ränder herangezoomt: ② bekommt mehr Platz
-        : [Math.min(200,Math.max(104,frei*.24)), Math.min(210,Math.max(110,frei*.25)), Math.min(440,Math.max(205,frei*.51))]).map(Math.round);
+        : [Math.min(200,Math.max(104,frei*.24)), Math.min(228,Math.max(126,frei*.28)), Math.min(440,Math.max(195,frei*.48))]).map(Math.round);
     }
     [P1.h,P2.h,P3.h]=h; return h.some((v,i)=>Math.abs(v-alt[i])>1);
   }
@@ -67,14 +67,14 @@
     head(2, `<b>${t?'Mit s standardisiert':'Standardisiert'}</b> ${tex(t?'t=\\frac{\\bar{x}-\\mu}{s/\\sqrt{n}}':'z=\\frac{\\bar{x}-\\mu}{\\sigma/\\sqrt{n}}',1)}${S.hide?'':`<button type="button" class="btn lupe">${S.zoom?'ganze Kurve':'Ränder heranzoomen'}</button>`}`,
       S.hide?'':`${lv} liegen zwischen ${tex('-'+texNum(f,KV))} und ${tex(texNum(f,KV))}`);
     // Zoom: nur die Höhe wird gestreckt, die Mitte der Kurve ragt oben hinaus. Rot = Fläche von t jenseits der z-Grenzen, grau = Normalverteilung
-    const zk=normInv(q()), ym=S.zoom?Math.min(.44,1.3*pdf(zk)):.44, beide=S.zoom&&t&&(f-zk)/(2*w)*(P2.cv.clientWidth-136)>54;   // beide Grenzen nur beschriften, wenn Platz ist
-    P2.begin([-w,w],[0,ym],{t:4,b:22,r:R}).frame({yticks:false,xticks:S.hide?[]:beide?[-f,-zk,0,zk,f]:[-f,0,f],xfmt:x=>x?krit(x):'0'}); dots=[];
+    const zk=normInv(q()), ym=S.zoom?Math.min(.44,1.3*pdf(zk)):.44;
+    P2.begin([-w,w],[0,ym],{t:4,b:40,r:R}).frame({yticks:false,xticks:S.hide?[]:S.zoom&&t?[-zk,0,zk]:undefined,xfmt:S.zoom&&t?x=>x?krit(x):'0':undefined}); dots=[];   // im Zoom an der Achse zum Vergleich die z-Grenzen
     if(S.hide) P2.text('Ohne μ kann man nicht standardisieren.',(P2.x0+P2.x1)/2,(P2.y0+P2.y1)/2+5,{align:'center',size:15,col:C.muted});
     else {
       P2.clip().fill(pdf,-f,f,'rgba(125,156,171,.28)');
       if(S.zoom&&t) [[-w,-zk],[zk,w]].forEach(([a,b])=>P2.fill(pdf,a,b,'#fff').fill(pdf,a,b,'rgba(201,97,74,.5)').fill(x=>Math.min(pdf(x),normPdf(x)),a,b,'#fff').fill(x=>Math.min(pdf(x),normPdf(x)),a,b,'rgba(100,116,139,.4)'));
       if(t) P2.curve(x=>normPdf(x),C.muted,1.5,[4,4],3000); P2.curve(pdf,TEAL,2,null,3000).unclip();
-      [-f,f].forEach(x=>P2.vline(x,TEAL,1.6,[5,4]));
+      grenzen(P2,f,t); P2.text(`\\m{${zt}}`,P2.x1+8,P2.y0+4,{col:C.muted,size:14});
       if(t){ const c=P2.c, y=P2.y1+15; c.strokeStyle=TEAL; c.lineWidth=2; c.beginPath(); c.moveTo(P2.x0+10,y); c.lineTo(P2.x0+30,y); c.stroke();
         c.strokeStyle=C.muted; c.lineWidth=1.5; c.setLineDash([4,4]); c.beginPath(); c.moveTo(P2.x0+10,y+17); c.lineTo(P2.x0+30,y+17); c.stroke(); c.setLineDash([]);
         const auss=`außerhalb ±${krit(zk)}`;   // im Zoom mit den Flächen in den Rändern
@@ -133,7 +133,7 @@
     const breit=el.parentElement.clientWidth, x=P2.cv.offsetLeft+P2.X(T.seite*factor());   // unter der Grenze, aber innerhalb der Karte
     el.style.left=Math.max(6,Math.min(breit-el.offsetWidth-6,x-el.offsetWidth/2))+'px'; el.style.top=P2.cv.offsetTop+P2.h+2+'px';
   }
-  const grenze = x => S.hide||!P2.xlim ? 0 : [-1,1].find(s=>Math.abs(P2.X(s*factor())-x)<14)||0;
+  const grenze = (x,y) => S.hide ? 0 : grenzeBei(P2,x,y,14);
   const schwebe = s => { if(!T.fest && s!==T.seite){ T.seite=s; tabelle(); } };
 
   /* Rechnung zur Breite in ③: erscheint beim Überfahren eines Intervalls oder seiner Breite, ein Klick hält sie fest.
@@ -182,7 +182,7 @@
   $('kN').oninput=e=>{ S.n=+e.target.value; reset(); };
 
   /* Niveau-Regler, rastet bei 90, 95, 99 und 99,9 % ein */
-  rastRegler('kLvl','kRast',[...range(500,880,20).map(v=>[v,1]),[900,7],[910,2],[920,2],[930,2],[940,2],[950,7],[960,2],[970,2],[980,2],[990,7],...range(991,998,1).map(v=>[v,1]),[999,7]],
+  rastRegler('kLvl','kRast',NIVEAU,
     [900,950,990,999],950,v=>{ S.lvl=v/1000; draw(); });
   $$('#kMeth button').forEach(b=>b.onclick=()=>{ $$('#kMeth button').forEach(x=>x.classList.toggle('sel',x===b)); S.meth=b.dataset.v; draw(); });
   sw('kHide',v=>{ S.hide=v; draw(); }); sw('kSort',v=>{ S.sort=v; draw(); });
@@ -190,11 +190,11 @@
   $('kPlay').onclick=play; $('kReset').onclick=reset;
   const pos=(cv,ev)=>{ const b=cv.getBoundingClientRect(); return [ev.clientX-b.left, ev.clientY-b.top]; };
   const naechste=(liste,abst,max)=>{ let best=null, bd=max; liste.forEach(p=>{ const a=abst(p); if(a<bd){ bd=a; best=p; } }); if(best){ S.sel=best.d; draw(); } };
-  $('kP2').onmousemove=ev=>{ const s=grenze(pos(P2.cv,ev)[0]); P2.cv.style.cursor=s?'help':''; schwebe(s); };
+  $('kP2').onmousemove=ev=>{ const s=grenze(...pos(P2.cv,ev)); P2.cv.style.cursor=s?'help':''; schwebe(s); };
   $('kP2').onmouseleave=()=>schwebe(0);
   $('kH2').onclick=ev=>{ if(ev.target.closest('.lupe')){ S.zoom=!S.zoom; draw(); } };
   $('kH2').onmouseover=ev=>schwebe(ev.target.closest('.ph-m')?1:0); $('kH2').onmouseleave=()=>schwebe(0);   // auch über „95 % liegen zwischen …“
-  $('kP2').onclick=ev=>{ const [x,y]=pos(P2.cv,ev), s=grenze(x);
+  $('kP2').onclick=ev=>{ const [x,y]=pos(P2.cv,ev), s=grenze(x,y);
     if(s && !dots.some(p=>Math.hypot(p.X-x,p.Y-y)<9)){ const zu=T.fest&&T.seite===s; T.fest=!zu; T.seite=zu?0:s; tabelle(); }   // Klick auf die Grenze: Tabelle festhalten oder schließen
     else naechste(dots,p=>Math.hypot(p.X-x,p.Y-y),16); };
   addEventListener('keydown',ev=>{ if(ev.key==='Escape'){ T.seite=0; T.fest=false; S.rech=false; S.hov=null; draw(); } });
