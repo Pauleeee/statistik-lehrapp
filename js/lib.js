@@ -46,8 +46,8 @@ function ibeta(x,a,b){ if(x<=0) return 0; if(x>=1) return 1; const bt=Math.exp(l
 function tCdf(t,v){ const x=v/(v+t*t), p=0.5*ibeta(x,v/2,0.5); return t>0 ? 1-p : p; }
 function tInv(p,v){ let lo=-1e5, hi=1e5; for(let i=0;i<100;i++){ const m=(lo+hi)/2; tCdf(m,v)<p ? lo=m : hi=m; } return (lo+hi)/2; }
 
-/* Grundverteilungen für die Reiter „Standardnormalverteilung“ und „Konfidenzintervall“ */
-const DISTS = {   // nk: Nachkommastellen aller Werte mit Einheit (ohne Angabe 2), unit: Einheit an Achsen und Reglern, xl: Achsentitel der Grundverteilung, ul: ausführliche Einheit (nur wenn anders als unit), nv: normalverteilt, bsp: feste Beispiel-Stichprobe (Knopf im ersten Reiter)
+/* Populationen für die Reiter „Standardnormalverteilung“ und „Konfidenzintervall“ */
+const DISTS = {   // nk: Nachkommastellen aller Werte mit Einheit (ohne Angabe 2), unit: Einheit an Achsen und Reglern, xl: Achsentitel der Population, ul: ausführliche Einheit (nur wenn anders als unit), nv: normalverteilt, bsp: feste Beispiel-Stichprobe (Knopf im ersten Reiter)
   normal:{ name:'Verbrauch (normal)', nv:true, unit:'kWh', ul:'kWh je 100 km', xl:'Verbrauch x in kWh je 100 km', bsp:[14,17,13,15,16],
     params:[{k:'mu',l:'μ',min:10,max:20,step:0.5,v:15,u:'kWh'},{k:'sd',l:'σ',min:0.5,max:3,step:0.1,v:1.5,u:'kWh'}],
     mean:p=>p.mu, sd:p=>p.sd, skew:()=>0, sample:p=>p.mu+p.sd*randn(), pdf:(x,p)=>normPdf(x,p.mu,p.sd),
@@ -173,14 +173,22 @@ class Plot {
       c.fillStyle=p.col; c.fillRect(this.X(edges[i])+0.5,y1,Math.max(1,this.X(edges[i+1])-this.X(edges[i])-1),y0-y1); acc+=v; }); }
     c.globalAlpha=1; return this; }
   // Histogramm aus Bausteinen (1 Stein = 1 Stichprobe); die Steine der neuen Werte liegen farbig obenauf
-  bricks(h, N, neu, col, colNeu){ const c=this.c, step=this.Y(0)-this.Y(1/(N*h.bw)), nb=h.counts.map(()=>0), x=i=>this.X(h.edges[i]);
+  // aus (optional): {col, alle, neu} = Farbe und Anzahlen je Klasse, die im Balken anders gefärbt obenauf liegen
+  bricks(h, N, neu, col, colNeu, aus){ const c=this.c, step=this.Y(0)-this.Y(1/(N*h.bw)), nb=h.counts.map(()=>0), x=i=>this.X(h.edges[i]);
     neu.forEach(v=>{ const i=Math.floor((v-h.edges[0])/h.bw); if(i>=0&&i<nb.length) nb[i]++; });
-    this.bars(h.edges,[{counts:h.counts.map((v,i)=>v-nb[i]),col}],N,0.5);
+    const alt=h.counts.map((v,i)=>aus?aus.alle[i]-aus.neu[i]:0);
+    this.bars(h.edges,[{counts:h.counts.map((v,i)=>v-nb[i]-alt[i]),col},{counts:alt,col:aus?.col}],N,0.5);
     nb.forEach((k,i)=>{ if(!k) return; const y=this.Y(0)-(h.counts[i]-k)*step, hh=Math.max(k*step,5);   // mindestens 5 px, damit man einen einzelnen Stein immer sieht
       this.tgt=[(x(i)+x(i+1))/2, y-hh/2];   // Landepunkt für die Flug-Animation
-      c.fillStyle=colNeu; c.fillRect(x(i)+0.5,y-hh,Math.max(1,x(i+1)-x(i)-1),hh); });
+      c.fillStyle=colNeu; c.fillRect(x(i)+0.5,y-hh,Math.max(1,x(i+1)-x(i)-1),hh);
+      if(aus?.neu[i]){ c.fillStyle=aus.col; c.fillRect(x(i)+0.5,y-hh,Math.max(1,x(i+1)-x(i)-1),hh*aus.neu[i]/k); } });
     if(step>=4){ c.fillStyle='#fff'; h.counts.forEach((v,i)=>{ for(let k=1;k<v;k++) c.fillRect(x(i),this.Y(0)-k*step-0.5,x(i+1)-x(i),1); }); }
     return this; }
+  // Bereich von a bis b hell hinterlegen
+  zone(a, b){ a=Math.max(this.x0,this.X(a)); b=Math.min(this.x1,this.X(b)); if(b>a){ this.c.fillStyle='rgba(125,156,171,.17)'; this.c.fillRect(a,this.y1,b-a,this.y0-this.y1); } return this; }
+  // Histogramm genau an den Grenzen a und b teilen: male(Farbe) wird links, dazwischen und rechts je einmal aufgerufen
+  teile(a, b, drin, aus, male){ const c=this.c, k=x=>Math.max(this.x0,Math.min(this.x1,this.X(x)));
+    [[this.x0,k(a),aus],[k(a),k(b),drin],[k(b),this.x1,aus]].forEach(([l,r,col])=>{ if(r<=l) return; c.save(); c.beginPath(); c.rect(l,this.y1,r-l,this.y0-this.y1); c.clip(); male(col); c.restore(); }); return this; }
   steps(edges, counts, N, col, lw=2){ const c=this.c, bw=edges[1]-edges[0]; c.beginPath(); c.moveTo(this.X(edges[0]),this.Y(0));
     counts.forEach((v,i)=>{ const y=this.Y(v/(N*bw)); c.lineTo(this.X(edges[i]),y); c.lineTo(this.X(edges[i+1]),y); }); c.lineTo(this.X(edges[edges.length-1]),this.Y(0));
     c.strokeStyle=col; c.lineWidth=lw; c.stroke(); return this; }

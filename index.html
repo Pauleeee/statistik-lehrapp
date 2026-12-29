@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Statistik – Simulationen</title>
 <link rel="stylesheet" href="katex/katex.min.css">
-<link rel="stylesheet" href="css/app.css?v=20261221a">
+<link rel="stylesheet" href="css/app.css?v=20261229l">
 </head>
 <body>
 
@@ -20,7 +20,7 @@
 <!-- ================= STICHPROBENVERTEILUNGEN ================= -->
 <section class="pane" id="snv">
   <aside class="side">
-    <span class="sb-label">Grundverteilung</span>
+    <span class="sb-label">Population</span>
     <select id="sDist"></select>
     <div id="sParams" style="margin-top:12px"></div>
     <button class="btn" id="sBsp" style="margin-top:10px" title="beginnt neu mit genau dieser Stichprobe"></button>
@@ -51,7 +51,7 @@
       <div class="plotcard step2"><div class="ph two" id="sH2"></div><canvas id="sP2"></canvas><button type="button" class="ab" id="sAb" title="Experiment abschließen: Die neuesten Stichproben werden eingefärbt wie die übrigen" hidden></button>
         <div class="axrow">
           <span>x-Achse</span>
-          <span class="seg" id="sAx"><button data-v="base" title="gleiche Achse wie die Grundverteilung oben">wie oben</button><button data-v="zoom" title="passt sich an σ/√n an">herangezoomt</button><button data-v="own" title="Grenzen selbst festlegen">eigene</button></span>
+          <span class="seg" id="sAx"><button data-v="base" title="gleiche Achse wie die Population oben">wie oben</button><button data-v="zoom" title="passt sich an σ/√n an">herangezoomt</button><button data-v="own" title="Grenzen selbst festlegen">eigene</button></span>
           <span class="axlim"><label>von <input type="number" id="sAxA" step="any" autocomplete="off"></label>
           <label>bis <input type="number" id="sAxB" step="any" autocomplete="off"></label></span>
         </div>
@@ -59,7 +59,7 @@
       <div class="plotcard step3"><div class="ph two" id="sH3"></div><canvas id="sP3"></canvas>
         <div class="axrow" id="sEstRow">
           <span>Im Nenner</span>
-          <span class="seg" id="sEst"><button data-v="sigma" class="sel" title="wahre Standardabweichung der Grundverteilung"><span data-tex="\sigma"></span> bekannt</button><button data-v="s" title="s aus jeder Stichprobe neu berechnet"><span data-tex="s"></span> geschätzt</button></span>
+          <span class="seg" id="sEst"><button data-v="sigma" class="sel" title="wahre Standardabweichung der Population"><span data-tex="\sigma"></span> bekannt</button><button data-v="s" title="s aus jeder Stichprobe neu berechnet"><span data-tex="s"></span> geschätzt</button></span>
           <button class="btn" id="sFlip" title="Plot umdrehen"></button>
         </div>
       </div>
@@ -72,7 +72,7 @@
 <!-- ================= KONFIDENZINTERVALL ================= -->
 <section class="pane" id="ki">
   <aside class="side">
-    <span class="sb-label">Grundverteilung</span>
+    <span class="sb-label">Population</span>
     <select id="kDist"></select>
     <div id="kParams" style="margin-top:12px"></div>
     <hr class="sb-divider">
@@ -101,16 +101,21 @@
         <span class="sep"></span><button class="btn danger" id="kReset">↺ Reset</button>
       </div>
     </div>
-    <div class="plotcard"><div class="ph" id="kH1"></div><canvas id="kP1"></canvas></div>
-    <div class="plotcard step2"><div class="ph" id="kH2"></div><canvas id="kP2"></canvas><div class="qtab" id="kTab" hidden></div></div>
+    <div class="plotgrid">
+      <div class="plotcard"><div class="ph" id="kH1"></div><canvas id="kP1"></canvas></div>
+      <div class="plotcard step3"><div class="ph" id="kH2"></div><canvas id="kP2"></canvas><button type="button" class="btn lupe" id="kLupe"></button><div class="qtab" id="kTab" hidden></div></div>
+    </div>
+    <div id="kFlug">
+    <div class="plotcard step2"><div class="ph" id="kHM"></div><canvas id="kPM"></canvas></div>
     <div class="plotcard step2"><div class="ph" id="kH3"></div><canvas id="kP3"></canvas><div class="qtab" id="kRech" hidden></div>
       <div class="axrow">
-        <span>x-Achse von ① und ③</span>
+        <span>x-Achse von ①, ③ und ④</span>
         <button class="btn" id="kAxIn" title="Achse halb so breit">enger</button><button class="btn" id="kAxOut" title="Achse doppelt so breit">weiter</button>
         <span class="axlim"><label>von <input type="number" id="kAxA" step="any" autocomplete="off"></label>
         <label>bis <input type="number" id="kAxB" step="any" autocomplete="off"></label></span>
         <button class="btn" id="kAxStd">Standard</button>
       </div>
+    </div>
     </div>
     <div class="info-wrap" id="kInfo"></div>
     <div class="idea" id="kIdea"></div>
@@ -194,10 +199,10 @@
 </section>
 
 <script src="katex/katex.min.js"></script>
-<script src="js/lib.js?v=20261221a"></script>
-<script src="js/snv.js?v=20261221a"></script>
-<script src="js/ki.js?v=20261221a"></script>
-<script src="js/gauss.js?v=20261221a"></script>
-<script src="js/chi.js?v=20261221a"></script>
+<script src="js/lib.js?v=20261229l"></script>
+<script src="js/snv.js?v=20261229l"></script>
+<script src="js/ki.js?v=20261229l"></script>
+<script src="js/gauss.js?v=20261229l"></script>
+<script src="js/chi.js?v=20261229l"></script>
 </body>
 </html>

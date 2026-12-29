@@ -74,7 +74,7 @@ select{width:100%}
 .btn.danger{color:#b34a33}
 .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
 .side .btn{width:100%;margin-bottom:6px}
-.draw{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}   /* Steuerung neben der Grundverteilung: 3 Knöpfe, darunter 2 */
+.draw{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}   /* Steuerung neben der Population: 3 Knöpfe, darunter 2 */
 .draw .btn{padding:7px 4px;grid-column:span 2;white-space:nowrap}
 .draw .primary{grid-column:span 4}
 .plotcard.ctrl{display:flex;flex-direction:column;justify-content:center;padding:18px 26px;font-size:14px}
@@ -151,6 +151,12 @@ input.bad,input.bad:focus{border-color:#b34a33}
 .rast button::before{content:"";position:absolute;top:0;left:50%;width:1.5px;height:6px;background:var(--accent)}
 .rast button:hover{color:var(--ink)}
 .lupe{font-size:13px;padding:3px 10px;margin-left:18px;vertical-align:middle;white-space:nowrap}
+#kFlug{position:relative}
+@media (min-width:901px){#ki .plotgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#kLupe{position:absolute;right:42px;font-size:11.5px;padding:1px 7px;margin:0;background:rgba(255,255,255,.92)}
+#kLupe[hidden]{display:none}
+#kFlug .step2:first-child::before{left:75%}   /* Pfeil kommt aus ② */
+#kTab{max-width:none}
 /* Tabellenausschnitt an den Grenzen in ② */
 .qtab{position:absolute;z-index:5;background:#fff;border:1.5px solid var(--accent);border-radius:10px;padding:10px 14px 12px;box-shadow:0 8px 26px rgba(38,35,63,.16);pointer-events:none;max-width:calc(100% - 12px);overflow-x:auto}
 .qtab[hidden]{display:none}

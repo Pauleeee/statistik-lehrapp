@@ -1,6 +1,6 @@
 /* =====================================================================
    Reiter „Gaußtest“ in vier Schritten (Abspiel-Knopf): Test → Fehler 1. Art → Fehler 2. Art → Power (optional)
-   Je Welt links die Grundgesamtheit mit der letzten Stichprobe (kWh), rechts die Teststatistik z bzw. t mit den
+   Je Welt links die Population mit der letzten Stichprobe (kWh), rechts die Teststatistik z bzw. t mit den
    kritischen Bereichen (so in der Vorlesung; umschaltbar auf x̄ in kWh). σ bekannt → Gaußtest, s geschätzt → t-Test.
    Beispiel: Stromverbrauch eines E-Autos, Herstellerangabe μ₀ = 15 kWh je 100 km (fest, es kommt nur auf den Abstand μ_A − μ₀ an).
    ===================================================================== */
@@ -57,12 +57,12 @@
   }
   function achseG(){ const D=S.step>2?S.muA-M0:0, h=Math.max(7.5,Math.abs(D)/2+2.5*S.sig); return [M0+D/2-h,M0+D/2+h]; }
 
-  /* ---------- Grundgesamtheit mit der letzten Stichprobe ---------- */
+  /* ---------- Population mit der letzten Stichprobe ---------- */
   function gesamt(P, sc){
     const m=sc==='A'?M0:S.muA, pk=normPdf(0,0,S.sig), innen=P.h-44, gw=auswahl(sc), c=P.c;
     const zeigen=gw.length?gw.map(q=>({...probe(sc,q.nr),i:q.i,col:SEL[q.i][1],xcol:SEL[q.i][1],name:`\\mbar{x}_{${SEL[q.i][0]}}`})):S[sc].length?[{...probe(sc),i:0,col:C.h0,xcol:'#8c5a2e',name:'\\mbar{x}'}]:[];
     const xl=achseG(); P.begin(xl,[0,pk*innen/Math.max(40,innen-60)],{l:10,r:10,t:4,b:40}).frame({yticks:false,xticks:P.cv.clientWidth*3/(xl[1]-xl[0])<40?[M0]:[M0-3,M0,M0+3],xlabel:'\\m{x} in kWh'});
-    const eng=P.cv.clientWidth<120; P.text('Grundgesamtheit',P.x0+(eng?1:7),P.y1+17,{col:C.muted,size:eng?9.5:13});
+    const eng=P.cv.clientWidth<120; P.text('Population',P.x0+(eng?1:7),P.y1+17,{col:C.muted,size:eng?9.5:13});
     const f=x=>normPdf(x,m,S.sig); P.clip(); P.fill(f,xl[0],xl[1],'rgba(100,116,139,.16)'); P.curve(f,C.h0,2,null,600);
     zeigen.forEach(pr=>{ c.fillStyle=pr.col; c.globalAlpha=gw.length?.75:.6; pr.x.forEach(v=>{ c.beginPath(); c.arc(P.X(m+S.sig*v),P.y0-6-11*pr.i,4,0,2*Math.PI); c.fill(); }); c.globalAlpha=1; });
     P.unclip(); P.vline(m,C.h0,1.5,null,P.Y(pk),P.y0); P.label(sc==='A'?'\\m{μ}_{0}':`\\m{μ} = ${de(S.muA,S.muA%1?1:0)}`,P.X(m),P.Y(pk)-5,{col:C.h0,size:13});

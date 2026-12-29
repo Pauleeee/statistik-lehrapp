@@ -1,6 +1,6 @@
 /* =====================================================================
    Reiter „Stichprobenverteilungen“ (#snv): Stichprobenmittel aus beliebiger
-   Grundverteilung → Normalverteilung → standardisiert 𝒩(0, 1);
+   Population → Normalverteilung → standardisiert 𝒩(0, 1);
    Plot 3 lässt sich umdrehen, hinten steht Σ(Xᵢ−X̄)²/σ² → χ² mit n−1
    ===================================================================== */
 (function(){
@@ -15,6 +15,10 @@
   /* Bereich −z_{1−α/2} bis z_{1−α/2} in Plot 3 (zuschaltbar, Überleitung zum Konfidenzintervall); bei „s geschätzt“ das t-Quantil */
   const lvTxt=()=>proz(S.lvl)+' %';
   let gMerk=['',0]; const grenze=()=>{ const k=[S.est,S.lvl,S.n].join(); if(gMerk[0]!==k) gMerk=[k,S.est?tInv((1+S.lvl)/2,S.n-1):normInv((1+S.lvl)/2)]; return gMerk[1]; };
+  /* Ist der Bereich eingeschaltet, färbt er die Histogramme in Plot 2 und 3: drinnen blaugrau, draußen rot (wie Treffer und Fehlschlag
+     im Reiter Konfidenzintervall). Die neuesten Stichproben sind dann kräftig, ältere blass. */
+  const DRIN='#7d9cab', AUS=NEU, bereichAn=()=>S.ber&&!S.chi&&!(S.est&&S.n<2);
+  const geteilt=(P,h,N,neu,a,b)=>P.teile(a,b,DRIN,AUS,col=>P.bricks(h,N,neu,col,col));   // feste Grenzen a und b
   /* Skalierung der Histogramme: Solange wenige Stichproben da sind, hat jeder Stein 1/10 der Kurvenhöhe und der Stapel wächst
      unter die Kurve; ab dann ist es ein gewöhnliches Dichte-Histogramm (Fläche 1). Der Übergang ist stufenlos.
      Spätestens bei KURVE_AB ist der Übergang fertig, unabhängig von n, Achse und Balkenzahl. Genau dann erscheint die theoretische
@@ -72,10 +76,10 @@
     const th=(v,n)=>normPdf(v,m,se(n));   // theoretische Dichte von X̄
     $('sNv').textContent=S.n; $('sBsp').hidden=!d.bsp; if(d.bsp) $('sBsp').textContent='z. B. '+d.bsp.join(', '); werte(dec+1);
 
-    /* --- Plot 1: Grundverteilung mit letzter Stichprobe --- */
+    /* --- Plot 1: Population mit letzter Stichprobe --- */
     let pmax=0; lin(...xr,400).forEach(x=>pmax=Math.max(pmax,d.pdf(x,S.p)));
     P1.begin(xr,[0,pmax*1.22],TOP).frame({xlabel:d.xl, ylabel:'Dichte', yticks:false});
-    head(1,'Grundverteilung','','');
+    head(1,'Population','','');
     P1.clip().fill(x=>d.pdf(x,S.p),xr[0],xr[1],'rgba(148,163,184,.25)').curve(x=>d.pdf(x,S.p),'#64748b',2).unclip();
     P1.vline(m,C.h0,1.3,[5,4]).label('\\m{μ}',P1.X(m),P1.y1+14,{col:C.h0});
     const L=zeigt();
@@ -102,7 +106,12 @@
     P2.begin(xl,[0,ymax*1.12],TOP).frame({xlabel:'\\mbar{x} in '+(d.ul||d.unit), ylabel:bell?'Dichte':'Anzahl', yticks:false});
     head(2,`Mittelwerte</b> ${tex('\\overline{X}=\\frac{1}{n}\\sum_{i=1}^{n}X_i',1)}<b>`,`${de(N,0)} Stichpr.`,'');
     P2.clip();
-    if(N) P2.bricks(hs,N2,S.phase===1?[]:xb2.slice(N-S.fresh),'#7d9cab',NEU);
+    const neu2=S.phase===1?[]:xb2.slice(N-S.fresh), g2=bereichAn()?grenze():null;
+    if(g2!==null&&!S.est){ P2.zone(m-g2*e,m+g2*e); if(N) geteilt(P2,hs,N2,neu2,m-g2*e,m+g2*e); [-1,1].forEach(v=>P2.vline(m+v*g2*e,C.crit,1.8,[6,4])); }
+    else if(g2!==null&&N){   // s geschätzt: Die Grenze für x̄ hängt vom s der Stichprobe ab, also entscheidet bei jeder ihr eigenes t
+      const raus=(v,i)=>Math.abs(v-m)>g2*S.sb[i]/Math.sqrt(S.n), z=f=>histo(xb2.filter(f),xl[0],xl[1],S.bins).counts;
+      P2.bricks(hs,N2,neu2,DRIN,DRIN,{col:AUS,alle:z(raus),neu:z((v,i)=>i>=N-neu2.length&&raus(v,i))}); }
+    else if(N) P2.bricks(hs,N2,neu2,DRIN,NEU);
     balken={2:{P:P2,h:hs,N:N2,werte:xb2}}; umriss(2);
     eh.forEach(({x,h,ne})=>{ P2.steps(h.edges,h.counts,ne,x.col,2); if(x.xb.length>=KURVE_AB) P2.curve(v=>th(v,x.n),x.col,1.4,[5,4]); });
     if(bell) P2.curve(v=>th(v,S.n),C.h0,2);
@@ -110,7 +119,7 @@
     if(!N&&!eh.length) leer(P2);
     if(bell) P2.text('— 𝒩(\\m{μ}, \\m{σ}^{2}/\\m{n})', P2.x0+7, P2.y1+19, {size:15,col:C.h0});
 
-    const ab=$('sAb'); ab.hidden=!N||!S.fresh; ab.textContent=`■ neueste${S.fresh>1?' '+S.fresh:''} ×`;   // Klick schließt ab: Die roten Steine werden Teil des Experiments
+    const ab=$('sAb'); ab.hidden=!N||!S.fresh; ab.style.color=g2===null?'':'#475569'; ab.textContent=`■ neueste${S.fresh>1?' '+S.fresh:''} ×`;   // Klick schließt ab: Die roten Steine werden Teil des Experiments
     ab.style.top=P2.cv.offsetTop+P2.y1+2+'px'; ab.style.right=ab.parentElement.clientWidth-P2.cv.offsetLeft-P2.x1+3+'px';
 
     if(S.chi) return paintChi(m,s,e,dec,bell,leer);
@@ -132,8 +141,8 @@
     P3.begin(zl,[0,zmax*(g===null?1.12:1.3)],TOP).frame({xlabel:g!==null?'':est?'\\m{t}':'\\m{z}', ylabel:bell3?'Dichte':'Anzahl', ...(bell3?{}:{yticks:false}), xticks:range(-4,4,1)});
     if(g!==null) P3.text(est?'\\m{t}':'\\m{z}',P3.x1+6,P3.y0+4,{col:C.muted,size:14});
     P3.clip();
-    if(g!==null){ const a=P3.X(Math.max(-g,zl[0])), b=P3.X(Math.min(g,zl[1])); P3.c.fillStyle='rgba(125,156,171,.17)'; P3.c.fillRect(a,P3.y1,b-a,P3.y0-P3.y1); }
-    if(M) P3.bricks(hz,N3,S.phase?[]:zs.slice(M-S.fresh),'#7d9cab',NEU);
+    const neu3=S.phase?[]:zs.slice(M-S.fresh); if(g!==null) P3.zone(-g,g);
+    if(M){ if(g!==null) geteilt(P3,hz,N3,neu3,-g,g); else P3.bricks(hz,N3,neu3,DRIN,NEU); }
     balken[3]={P:P3,h:hz,N:N3,werte:zs}; umriss(3);
     ez.forEach(({x,z,h})=>P3.steps(h.edges,h.counts,ne(z.length),x.col,2));
     if(bell3){ P3.curve(normPdf,C.h0,est?1.6:2,est?[5,4]:null); if(est) P3.curve(tc,TCOL,2.4); }
@@ -143,7 +152,7 @@
     if(wert!==null) document.querySelector('#sH3 .ph-m').innerHTML=`<b style="color:${S.sel===null?'#b34a33':TCOL}">${tex(`${est?'t':'z'}=${texNum(wert,2)}`)}<br>${Math.abs(wert)<=g?'drinnen':'draußen'}</b>`;
     if(bell3) P3.label(est?'- - 𝒩(0, 1)':'— 𝒩(0, 1)', P3.x0+7, P3.y1+19, {size:15,w:400,align:'left',col:C.h0});
     if(est){ if(bell3) P3.label(`— \\m{t}_{${S.n-1}}`, P3.x0+7, P3.y1+40, {size:15,w:600,align:'left',col:TCOL});
-      const k=zs.filter(z=>!(Math.abs(z)<=zl[1])).length; if(k) P3.text(`${k} Werte außerhalb`, P3.x1-6, P3.y1+(g===null?14:38), {size:11.5,col:C.crit,align:'right'}); }
+      const k=zs.filter(z=>!(Math.abs(z)<=zl[1])).length; if(k) P3.text(`${k} außerhalb der Achse`, P3.x1-6, P3.y1+(g===null?14:38), {size:11.5,col:C.crit,align:'right'}); }
 
     info(m,s,e,zs,dec);
   }
@@ -191,7 +200,7 @@
     const w=(x,d)=>Number.isFinite(x)?`${de(x,d)} ${u}`:'–', w2=x=>Number.isFinite(x)?`${x>=1e6?de(x/1e6,2)+' Mio.':de(x,x>=1000?0:x>=100?1:2)} ${u}²`:'–';   // Varianz: Einheit zum Quadrat
     const X=n=>`<span class="wo">${n} </span>`, NV='Varianz', NS='Standardabw<span class="lg">eichung</span><span class="sm">.</span>', tv=v>2?v/(v-2):v===2?Infinity:NaN, inf=x=>x===Infinity?'∞':de(x,2);
     $('sInfo').innerHTML=`
-      <div class="info-card"><div class="info-card-title"><span class="no">1</span>Grundverteilung</div>${tab(['Stichprobe','wahr'],[[X('Mittelwert')+tex('\\bar{x}')+' / '+tex('\\mu'),w(L?L.m:NaN,dec+1),w(m,dec+1)],[X(NV)+tex('s^2')+' / '+tex('\\sigma^2'),w2(sq(ls)),w2(sq(s))],[X(NS)+tex('s')+' / '+tex('\\sigma'),w(ls,dec+1),w(s,dec+1)]])}</div>
+      <div class="info-card"><div class="info-card-title"><span class="no">1</span>Population</div>${tab(['Stichprobe','wahr'],[[X('Mittelwert')+tex('\\bar{x}')+' / '+tex('\\mu'),w(L?L.m:NaN,dec+1),w(m,dec+1)],[X(NV)+tex('s^2')+' / '+tex('\\sigma^2'),w2(sq(ls)),w2(sq(s))],[X(NS)+tex('s')+' / '+tex('\\sigma'),w(ls,dec+1),w(s,dec+1)]])}</div>
       <div class="info-card"><div class="info-card-title"><span class="no">2</span>Mittelwerte ${tex('\\overline{X}')} (${tex('n='+S.n)})</div>${tab(['simuliert','Theorie'],[
           ['Mittelwert der '+XQ,w(mx,dec+1),w(m,dec+1)],[`${NV} der ${XQ}`,w2(sq(sx)),w2(sq(e))],[`${NS} der ${XQ}`,w(sx,dec+1),w(e,dec+1)]])}</div>
       ${S.chi ? `<div class="info-card"><div class="info-card-title"><span class="no">3</span>Chi-Quadrat: ${tex('\\chi^2')}</div>${tab(['simuliert',v>0?tex(`\\chi^2_{${v}}`):'Theorie'],[
@@ -262,7 +271,7 @@
       const drin=[]; w.forEach((v,j)=>{ if(Math.floor((v-h.edges[0])/h.bw)===i&&j!==S.sel) drin.push(j); });
       if(drin.length){ S.sel=drin[Math.floor(Math.random()*drin.length)]; draw(); } }; });
 
-  let axDist=S.dist;   // neue Grundverteilung = andere Größenordnung, eigene Grenzen passen dann nicht mehr
+  let axDist=S.dist;   // neue Population = andere Größenordnung, eigene Grenzen passen dann nicht mehr
   distControls('s', S, ()=>{ if(S.dist!==axDist){ axDist=S.dist; if(S.ax==='own') S.ax='base'; } reset(true); });
   $$('#sAx button').forEach(b=>b.onclick=()=>{ if(b.dataset.v==='own') readAxis(); else { S.ax=b.dataset.v; draw(); } });
   ['sAxA','sAxB'].forEach(id=>{ $(id).oninput=readAxis; $(id).onblur=()=>draw(); });
